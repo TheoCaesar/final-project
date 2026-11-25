@@ -51,8 +51,48 @@ def fig_models(out):
     save(fig, out, "fig_model_prauc")
 
 
+GREEN, PURPLE = "#2a9d6f", "#8e5bd0"   # categorical slots 3, 4
+
+
+def fig_aml(res):
+    """AMLworld: per-seed PR-AUC by model and rule; recall by laundering pattern (rule any)."""
+    r = pd.read_csv(os.path.join(res, "runs.csv"))
+    order = list(dict.fromkeys(r["model"]))[::-1]
+    fig, ax = plt.subplots(figsize=(6.2, 0.38 * len(order) + 1.0))
+    for rule, c, off, lab in [("any", BLUE, 0.13, "Label: sent or received laundering"), ("sender", ORANGE, -0.13, "Label: sent laundering")]:
+        g = r[r.rule == rule].groupby("model")["test_pr_auc"].agg(["mean", "std"]).reindex(order)
+        ax.errorbar(g["mean"], [i + off for i in range(len(order))], xerr=g["std"], fmt="o", ms=6, color=c,
+                    ecolor=c, elinewidth=1.5, capsize=0, label=lab, zorder=3)
+    ax.set_yticks(range(len(order)), order); ax.xaxis.grid(True, color=GRID, zorder=0)
+    ax.set_xlabel("Test PR-AUC, illicit accounts (mean ± sd over 3 seeds)")
+    ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=1, fontsize=9)
+    ax.set_title("AMLworld HI-Small: model comparison (test 9–10 Sep)", fontsize=10, color=INK, loc="left", pad=40)
+    save(fig, res, "fig_aml_prauc")
+
+    A = json.load(open(os.path.join(res, "analysis.json")))["any"]
+    pr, cnt = A["pattern_recall_topk"], A["pattern_counts"]
+    pats = sorted(cnt, key=lambda z: -pr["NADir"].get(z, 0))[::-1]
+    show = [("MLP", "MLP (no graph)", INK2), ("SAGE", "SAGE (undirected)", BLUE), ("Dir-Global", "Dir-Global", GREEN),
+            ("NADir", "NADir (proposed)", ORANGE)]
+    fig, ax = plt.subplots(figsize=(6.2, 4.6))
+    h = 0.19
+    for j, (m, lab, c) in enumerate(show):
+        ys = [i + (1.5 - j) * (h + 0.01) for i in range(len(pats))]
+        ax.barh(ys, [pr[m].get(p, 0) for p in pats], h, color=c, label=lab, zorder=2)
+    ax.set_yticks(range(len(pats)), [f"{p.title()} (n={cnt[p]})" for p in pats])
+    ax.set_xlim(0, 1); ax.xaxis.grid(True, color=GRID, zorder=0)
+    ax.set_xlabel(f"Recall of involved illicit accounts at a top-{A['k']} budget (seed-averaged scores)")
+    ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, fontsize=9)
+    ax.set_title("AMLworld: detection by laundering pattern (label: sent or received)", fontsize=10, color=INK, loc="left", pad=40)
+    save(fig, res, "fig_aml_patterns")
+
+
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--out", default="results"); a = ap.parse_args()
-    fig_homophily(a.out)
-    if os.path.exists(os.path.join(a.out, "runs.csv")):
-        fig_models(a.out)
+    ap = argparse.ArgumentParser(); ap.add_argument("--out", default="results")
+    ap.add_argument("--aml", action="store_true", help="AMLworld results folder"); a = ap.parse_args()
+    if a.aml:
+        fig_aml(a.out)
+    else:
+        fig_homophily(a.out)
+        if os.path.exists(os.path.join(a.out, "runs.csv")):
+            fig_models(a.out)

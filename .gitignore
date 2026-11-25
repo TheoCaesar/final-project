@@ -3,3 +3,5 @@ results_synth/
 __pycache__/
 *.pt
 .venv/
+results_aml_smoke/
+results_aml/probs_*.npy

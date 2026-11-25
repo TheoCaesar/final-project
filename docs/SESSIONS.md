@@ -14,7 +14,8 @@ Detailed, timestamped reasoning for every step lives in [`REPRO_LOG.md`](REPRO_L
 
 | Session | Date (UTC) | Focus | Commit(s) |
 |---|---|---|---|
-| S01 | 2026-11-25 | Pipeline, direction analysis, baselines + NADir on Elliptic | _fill after commit_ |
+| S01 | 2026-11-25 | Pipeline, direction analysis, baselines + NADir on Elliptic | `e0542e3`, `3e37f4f` (untagged) |
+| S02 | 2026-11-25 | AMLworld account classification, GPU setup, Elliptic 5-seed replication | `b3843b9` (untagged) |
 
 ---
 
@@ -57,4 +58,47 @@ Not committed: `data/` (raw Kaggle zips; get them from Kaggle `ellipticco/ellipt
 
 **Environment:** results produced on Linux, Python 3.13.18, CPU (2 threads). Local machine: Windows, Python 3.14.7, `.venv`.
 
-**Commit:** _fill after commit_
+**Commit:** `e0542e3` (initial commit), `3e37f4f` (session-1). Subjects lack the `[S01]` tag.
+
+---
+
+## S02 — 2026-11-25, 14:24–22:10 UTC
+
+**Goal:** Test the direction hypothesis and NADir on AMLworld HI-Small, where graph structure matters, as account
+(node) classification.
+
+**Done**
+- Decided the task: account classification; labels per window, rule `any` (sent or received laundering) and rule `sender`.
+- Data profile → design: dropped 11–18 Sep (end-of-data artifact: 655 of 1,108 transactions laundering); whole-day windows
+  train 1–6 / val 7–8 / test 9–10 Sep, each its own graph; 31 per-account features from the window's own transactions.
+- Stage 2 on AMLworld: excluding laundering edges, h_in > h_out in all 6 rule × window cases (same sign as Elliptic, small);
+  near-zero adjusted homophily; illicit out-degree 13–42 vs ~1.
+- Moved compute to the user's laptop GPU (T600 4 GB): fixed venv pip, installed torch 2.15.0+cu132; added `--device` to both trainers.
+- Ran 60 AMLworld runs (10 models × 2 rules × 3 seeds) and 100 Elliptic runs (5 seeds) on GPU.
+- Analysis: graph ×3–4 over MLP/RF on AMLworld; under `any` NADir is best (seed-avg PR-AUC 0.218) and top on all 8 laundering
+  patterns, direction helps significantly in 2 of 3 contrasts, but NADir ≈ Dir-Global (node gate n.s.). Under `sender`,
+  undirected global gate is best. Elliptic 5-seed run confirms S01.
+- Wrote `docs/FINDINGS.md`: thesis-ready findings by chapter, claims register, limitations, figure map.
+
+**Files added/changed**
+`src/{amlworld,aml_homophily,train_aml,aml_analysis}.py` (new); `src/{train,summarize,figures}.py` (device option,
+AMLworld support); `results_aml/{homophily,summary,analysis}.md`, `homophily.json`, `analysis.json`, `runs.csv`, `gates.csv`,
+`fig_aml_{prauc,patterns}.{png,pdf}`; `results_gpu5/{runs.csv,gates.csv,summary.md}`; `docs/{REPRO_LOG,CONTEXT,SESSIONS,FINDINGS}.md` (FINDINGS new);
+`.gitignore` (adds `results_aml_smoke/`, `results_aml/probs_*.npy`).
+Not committed: `data/amlworld/` (raw data and `_cache/` transfer parts), `results_aml/probs_*.npy` (85 MB, regenerable).
+
+**Decisions**
+- Account classification, not transaction classification. Report both label rules; `any` as primary is still to be justified (CONTEXT §6).
+- Homophily reported with and without laundering edges (labelling-rule artifact).
+- RF settings adapted to 31 features (100 trees, balanced_subsample, min_samples_leaf 2).
+- S01 CPU results stay the Elliptic reference; GPU runs are logged as replications.
+
+**Open / next session**
+- Test the node gate properly: 5 seeds on AMLworld, maybe a small tuning sweep; decide the framing (direction vs node gate).
+- Explain the `sender` behaviour (gate collapse, direction hurting global gates).
+- Add Multi-GNN to the literature comparison; start the methods chapter.
+
+**Environment:** Windows 11, i7-12700H, 32 GB, NVIDIA T600 Laptop 4 GB (driver 596.52), Python 3.14.7, torch 2.15.0+cu132.
+Analysis scripts run in the cloud workspace (Linux, Python 3.13.18, CPU).
+
+**Commit:** `b3843b9` (session 2). Subject lacks the `[S02]` tag.

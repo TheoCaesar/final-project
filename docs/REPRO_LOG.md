@@ -272,3 +272,142 @@ Regenerate summaries/figures: `python src/summarize.py --out results && python s
 - Added `docs/CONTEXT.md` (briefing: research question, status table, repo map, fixed setup, conventions, open questions,
   commands) and `CLAUDE.md` at the repo root (start/during/end-of-session rules; loaded automatically by Claude Code).
 - A copy of CONTEXT.md is also stored in the claude.ai Project "AML_thesis" as `claude/CONTEXT.md`.
+
+## 2026-11-25 14:41 UTC — S02: AMLworld task definition (decision)
+
+- **Task: account (node) classification** on AMLworld HI-Small (chosen by the user). Transaction-level classification
+  (as in Multi-GNN) was rejected: it needs a GPU-scale edge model and drops the node-adaptive framing.
+- Files used: `HI-Small_Trans.csv` (5,078,345 transactions), `HI-Small_accounts.csv`, `HI-Small_Patterns.txt`,
+  placed by the user in `data/amlworld/` (not in git). Medium/Large variants excluded (infeasible, not needed).
+  LI-Small kept as a later robustness check.
+- For development in the cloud workspace the transactions file was gzipped on the user's machine
+  (`data/amlworld/_cache/HI-Small_Trans.csv.gz`, SHA-256 3b0386dc…f73157) and transferred in 30 MB parts; checksum verified.
+  The loader reads `.csv`, `.csv.gz` or `.zip`.
+
+## 2026-11-25 19:20 UTC — S02: AMLworld data profile and design decisions
+
+- Time range 2022-09-01 00:00 to 2022-09-18 16:18; 5,177 laundering transactions (0.10%); 515,088 accounts
+  keyed by (bank, account); 591,212 self-transfers; 1,015,736 unique directed payer→payee pairs.
+- **End-of-data artifact:** 11–18 Sep contain only 1,108 transactions, 655 of them laundering. Dropped, otherwise
+  "active after 10 Sep" leaks the label. Cost: 655 of 5,177 laundering transactions (12.7%).
+- **Windows (whole days, each its own graph, inductive):** train 1–6 Sep (3,248,921 tx, 64%), val 7–8 Sep (965,524, 19%),
+  test 9–10 Sep (862,792, 17%).
+- **Labels, per window:** rule `any` = account sent or received ≥1 laundering transaction in the window;
+  rule `sender` = sent ≥1. Illicit accounts: any 3,471 / 1,497 / 1,397 (0.68% / 0.64% / 0.39%);
+  sender 1,745 / 740 / 713 (train/val/test).
+- **Graph:** unique directed pairs per window, self-transfers removed from edges (kept as a feature):
+  train 512,907 nodes / 573,336 edges; val 235,433 / 258,895; test 354,447 / 375,225.
+- **Features (31, from the window's own transactions, laundering flag never used):** for the sent and received sides
+  separately: log count, sum/mean/max/sd of log amount, log distinct counterparties, cross-currency share,
+  payment-format shares (7); plus self-transfer count, activity span (hours), active days. Standardised with
+  train-window statistics. Payment format is highly informative: 87% of laundering is ACH vs 12% of all transactions.
+- Code: `src/amlworld.py`.
+
+## 2026-11-25 19:30 UTC — S02 Stage 2 RESULT: AMLworld direction-aware homophily
+
+Full tables: `results_aml/homophily.md` / `.json` (`python src/aml_homophily.py --perms 200`).
+
+- **Labelling-rule artifact:** under rule `any`, both ends of a laundering payment are illicit by construction, so
+  all-edge homophily is partly mechanical. All statistics are therefore also reported **excluding laundering edges**.
+- AMLworld is **strongly heterophilous** for illicit accounts: adjusted homophily −0.05 to +0.05 (Elliptic: 0.52).
+- All edges, rule `any`: the direction effect is inconsistent (out−in +0.10 train, −0.01 n.s. val, +0.10 test).
+- **Non-laundering edges, all 6 rule × window combinations:** h_in > h_out (out−in from −0.03 to −0.14), p < 0.005 each
+  (0/200 flips). The sign matches Elliptic: illicit accounts' ordinary incoming payments come from illicit accounts
+  more often than their outgoing payments go to them. The magnitudes are small (h_in 0.08–0.14, h_out 0.00–0.05), so
+  both neighbourhoods are overwhelmingly licit.
+- **Strongest directional signal is degree:** illicit accounts' mean out-degree is 13–42 vs ~1.0 for licit (fan-out),
+  in-degree 0.8–3.4 vs ~1.1.
+- Reading: the direction-dependent asymmetry generalises in sign from Elliptic to AMLworld, but on AMLworld it sits
+  in a near-zero-homophily regime. Neighbour labels carry little signal; structure (degree, fan patterns) carries more.
+
+## 2026-11-25 19:40 UTC — S02: training setup and smoke test
+
+- `src/train_aml.py`: same 10 models and hyperparameters as Elliptic (hidden 64, 2 layers, lr 0.01, wd 5e-4,
+  ≤200 epochs, patience 25 on val PR-AUC, class-weighted CE). RF here: 100 trees, balanced_subsample,
+  min_samples_leaf 2 (Weber's max_features=50 does not apply with 31 features). Saves test probabilities per run
+  (`probs_*.npy`) for later per-pattern analysis.
+- `src/train.py` gained `--device {cpu,cuda,auto}`; default stays `cpu` so S01 reference runs are unchanged.
+- **Sanity check (not a bug):** RF on rule `any` gives test PR-AUC 0.051 but ROC-AUC 0.862 (base rate 0.39%); rule
+  `sender`: PR-AUC 0.066, ROC 0.914. Ranking is decent; precision is low because ~1,400 illicit accounts sit among
+  354k. Illicit senders and receiver-only accounts are equally hard (PR-AUC 0.028 each). Top RF features: activity span,
+  ACH shares, amount statistics.
+- CPU smoke test (1 seed, 15 epochs; not results): pipeline runs end to end. Full runs move to the user's GPU (next entry).
+
+## 2026-11-25 19:45 UTC — S02: compute environment change
+
+- The user's laptop (i7-12700H, 32 GB RAM, NVIDIA T600 Laptop 4 GB, driver 596.52 / CUDA 13.2) is now the run machine:
+  Windows, Python 3.14.7, `.venv`, **torch 2.15.0+cu132**, other packages as in `requirements.txt`.
+- Install notes: the venv was created without pip (`python -m ensurepip --upgrade` fixed it); always use
+  `python -m pip` so packages land in the venv, not the global Python.
+  GPU torch: `python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cu132`, then the
+  remaining requirements excluding the torch line.
+- **Reproducibility caveat:** GPU scatter/gather uses atomic adds, so GPU runs are not bit-identical across runs.
+  S01 Elliptic results (CPU) remain the reference; AMLworld results are from GPU and record `device` per run in `runs.csv`.
+
+## 2026-11-25 21:31 UTC — S02: GPU runs completed (user's machine)
+
+- Commands run by the user (Windows, `.venv`, torch 2.15.0+cu132, T600 4 GB):
+  `python src/train_aml.py --raw data/amlworld --rule any --device cuda`,
+  `python src/train_aml.py --raw data/amlworld --rule sender --device cuda`,
+  `python src/train.py --raw data/elliptic --out results_gpu5 --seeds 0,1,2,3,4 --features LF,AF --epochs 200 --patience 25 --device cuda`.
+- Output: `results_aml/runs.csv` (60 runs = 10 models × 2 rules × 3 seeds), `gates.csv`, `probs_*.npy` (test probabilities,
+  git-ignored); `results_gpu5/runs.csv` (100 runs = 10 models × 2 feature sets × 5 seeds). No out-of-memory errors.
+- Timing (rule `any`, per run): MLP 11 s, SAGE 42 s, DirGNN 63 s, Dir-Global 87 s, CAGNN-style 101 s, NADir 319 s.
+
+## 2026-11-25 21:45 UTC — S02 RESULT: Elliptic replication, 5 seeds on GPU
+
+`results_gpu5/summary.md`. Confirms S01. LF PR-AUC: RF 0.740, GAT 0.740, MLP 0.735 ± 0.021, SAGE 0.734,
+Undir-Global 0.734, NADir 0.725 ± 0.052, Dir-Global 0.706, DirGNN 0.708, CAGNN-style 0.685 ± 0.145 (one unstable seed),
+GCN 0.625. AF: RF 0.764 ± 0.003; all neural 0.38–0.51. Conclusion unchanged: on Elliptic the graph, direction and the
+node gate add nothing over features.
+
+## 2026-11-25 22:00 UTC — S02 RESULT: AMLworld account classification
+
+Per-seed means: `results_aml/summary.md`. Seed-averaged (3-seed ensemble) scores and paired Poisson bootstrap
+(1000 resamples of test accounts) of PR-AUC differences: `results_aml/analysis.md` (`python src/aml_analysis.py`).
+Base rate: 0.39% (`any`), 0.20% (`sender`).
+
+**Rule `any` (sent or received laundering):**
+- Graph helps a lot: MLP 0.055 ± 0.002 and RF 0.049 vs graph models 0.14–0.20 (per-seed PR-AUC). SAGE − MLP +0.117 [+0.098, +0.135].
+- Per-seed PR-AUC: Dir-Global 0.202 ± 0.020, NADir 0.196 ± 0.043, Undir-Global 0.195, DirGNN 0.189, CAGNN-style 0.185, SAGE 0.168,
+  GCN 0.158, GAT 0.142. NADir has the best ROC-AUC (0.933 ± 0.002) and F1@val (0.271 ± 0.020).
+- Seed-averaged: NADir 0.218 (best), Dir-Global 0.215, Undir-Global 0.207.
+- **Direction:** NADir − CAGNN-style +0.028 [+0.015, +0.042]; DirGNN − SAGE +0.025 [+0.013, +0.037]; Dir-Global − Undir-Global
+  +0.009 [−0.003, +0.019] (n.s.). Direction helps in 2 of 3 matched contrasts and never hurts.
+- **Node gate:** NADir − Dir-Global +0.002 [−0.007, +0.012] (n.s.); CAGNN-style − Undir-Global −0.017 [−0.027, −0.007].
+  The node-adaptive gate is not shown to add value over a global gate.
+- **By laundering pattern** (recall at a top-1,397 budget; 55% of illicit test accounts appear in the patterns file):
+  NADir has the highest recall on all 8 patterns, e.g. fan-out 0.85 (Dir-Global 0.71, SAGE 0.60, MLP 0.12), cycle 0.52
+  (0.49 / 0.33 / 0.18), gather-scatter 0.57 (0.51 / 0.44 / 0.14). Fan-in and stack are hardest (≤ 0.33).
+- **Gates (layer 2, test):** illicit accounts route more through in-neighbours than licit ones (gate_in 0.37 vs 0.18),
+  consistent with Stage 2 (h_in > h_out).
+
+**Rule `sender` (sent laundering):**
+- Graph helps: SAGE − MLP +0.074 [+0.045, +0.103]. Best per-seed: SAGE 0.192, Undir-Global 0.185, NADir 0.176, MLP 0.170 ± 0.045.
+- Direction hurts with global gates (Dir-Global − Undir-Global −0.037; DirGNN − SAGE −0.020, both CIs < 0) but helps with the
+  node gate (NADir − CAGNN-style +0.041 [+0.015, +0.068]); NADir − SAGE −0.009 (n.s.).
+- The undirected node gate collapses: CAGNN-style gate_self ≈ 0.97, i.e. it ignores neighbours. NADir's gate for illicit
+  senders favours out-neighbours (gate_out 0.40 vs 0.21 for licit), consistent with fan-out/scatter behaviour.
+
+**Caveats:** 3 seeds; NADir per-seed sd is high on `any` (0.043); seed-averaged scores are an ensemble, and the bootstrap
+covers test-set sampling, not training variance; GPU runs are not bit-identical; node features are aggregates, not the
+edge-feature setting of Multi-GNN, so the numbers are not directly comparable to edge-level results.
+
+**Overall S02 conclusion:** direction-dependent heterophily is present on both datasets. Directional aggregation helps
+where graph structure carries the signal (AMLworld, rule `any`, all eight laundering patterns), not on Elliptic. The
+node-adaptive gate is interpretable, but its benefit over a global directional gate is not established.
+
+## 2026-11-25 22:05 UTC — S02: analysis code and figures
+
+- `src/aml_analysis.py` (seed-averaged scores, paired bootstrap, pattern recall); `src/summarize.py` now handles AMLworld
+  runs (`rule` column) and reports mean runtime; `src/figures.py --aml` draws `results_aml/fig_aml_prauc` and
+  `fig_aml_patterns` (PNG + PDF).
+- `docs/CONTEXT.md` status and open questions updated for S02. S01 commits recorded in `docs/SESSIONS.md`
+  (`e0542e3` initial commit, `3e37f4f` session-1); their subjects lack the `[S01]` tag, so use the hashes for S01.
+
+## 2026-11-25 22:20 UTC — S02: thesis findings document
+
+- Added `docs/FINDINGS.md`: thesis-oriented record of S01–S02 results, organised by chapter (methodology, results per
+  RQ and dataset, cross-dataset synthesis, claims register: supported / not supported / open, threats to validity,
+  figure map, references). Every number is traced to a results file. Copy stored in the claude.ai Project as
+  `claude/FINDINGS.md`. Update it whenever a later session changes a finding.

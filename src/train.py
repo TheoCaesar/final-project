@@ -65,19 +65,23 @@ def _sub(mask, X, ei, ei_und, logdeg):
     return idx, (X[idx], e, eu, logdeg[idx])
 
 
+DEV = torch.device("cpu")
+
+
 def train_gnn(name, data, X, ei, ei_und, logdeg, seed, epochs, patience, lr, wd, hid):
     torch.manual_seed(seed); np.random.seed(seed)
     kind, kw = MODELS[name]
-    model = Net(kind, X.size(1), hid=hid, **kw)
+    model = Net(kind, X.size(1), hid=hid, **kw).to(DEV)
     opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=wd)
     t = data.time
     tr_idx, tr_g = _sub(t <= 29, X, ei, ei_und, logdeg)
     va_idx, va_g = _sub((t >= 30) & (t <= 34), X, ei, ei_und, logdeg)
     te_idx, te_g = _sub(t >= 35, X, ei, ei_und, logdeg)
+    tr_g, va_g, te_g = (tuple(z.to(DEV) for z in g) for g in (tr_g, va_g, te_g))
     y = data.y
-    ytr = y[tr_idx]; trm = ytr >= 0
+    ytr = y[tr_idx].to(DEV); trm = ytr >= 0
     yva = y[va_idx].numpy(); vam = yva >= 0
-    w = torch.tensor([1.0, float((ytr[trm] == 0).sum() / (ytr[trm] == 1).sum())])  # class weights
+    w = torch.tensor([1.0, float((ytr[trm] == 0).sum() / (ytr[trm] == 1).sum())], device=DEV)  # class weights
     best, best_state, bad = -1, None, 0
     for ep in range(epochs):
         model.train(); opt.zero_grad()
@@ -85,7 +89,7 @@ def train_gnn(name, data, X, ei, ei_und, logdeg, seed, epochs, patience, lr, wd,
         loss.backward(); opt.step()
         model.eval()
         with torch.no_grad():
-            pv = torch.softmax(model(*va_g), 1)[:, 1].numpy()
+            pv = torch.softmax(model(*va_g), 1)[:, 1].cpu().numpy()
         ap = average_precision_score(yva[vam], pv[vam])
         if ap > best:
             best, bad, best_state = ap, 0, {k: v.clone() for k, v in model.state_dict().items()}
@@ -96,14 +100,14 @@ def train_gnn(name, data, X, ei, ei_und, logdeg, seed, epochs, patience, lr, wd,
     model.load_state_dict(best_state); model.eval()
     prob = np.zeros(data.num_nodes, dtype=np.float32)
     with torch.no_grad():
-        prob[va_idx.numpy()] = torch.softmax(model(*va_g), 1)[:, 1].numpy()
-        prob[te_idx.numpy()] = torch.softmax(model(*te_g), 1)[:, 1].numpy()
+        prob[va_idx.numpy()] = torch.softmax(model(*va_g), 1)[:, 1].cpu().numpy()
+        prob[te_idx.numpy()] = torch.softmax(model(*te_g), 1)[:, 1].cpu().numpy()
     gates = None
     if kind == "namix":  # gates from the test-subgraph pass, mapped back to global node ids
         gates = []
         for c in model.convs:
             g = np.full((data.num_nodes, c.last_gates.shape[1]), np.nan, dtype=np.float32)
-            g[te_idx.numpy()] = c.last_gates.numpy(); gates.append(g)
+            g[te_idx.numpy()] = c.last_gates.cpu().numpy(); gates.append(g)
     return prob, ep + 1, gates
 
 
@@ -124,8 +128,12 @@ def main():
     ap.add_argument("--epochs", type=int, default=300); ap.add_argument("--patience", type=int, default=40)
     ap.add_argument("--lr", type=float, default=0.01); ap.add_argument("--wd", type=float, default=5e-4)
     ap.add_argument("--hid", type=int, default=64); ap.add_argument("--threads", type=int, default=2)
+    ap.add_argument("--device", default="cpu", help="cpu | cuda | auto (S01 reference results used cpu)")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
+    global DEV
+    DEV = torch.device("cuda" if a.device == "auto" and torch.cuda.is_available() else ("cpu" if a.device == "auto" else a.device))
+    print("device:", DEV, flush=True)
     os.makedirs(a.out, exist_ok=True)
     data = load_elliptic(a.raw, a.cache)
     ei = data.edge_index

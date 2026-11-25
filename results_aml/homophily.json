@@ -1,0 +1,314 @@
+{
+  "any/train": {
+    "n_nodes": 512907,
+    "n_illicit": 3471,
+    "all_edges": {
+      "n_edges": 573336,
+      "edge_homophily": 0.9120707578104288,
+      "adjusted_homophily": 0.05429882137295529,
+      "P(dst illicit | src illicit)": 0.06378353900147175,
+      "P(src illicit | dst illicit)": 0.23708129944453796,
+      "illicit_h_in": 0.3799958260603441,
+      "illicit_h_out": 0.47969580885431107,
+      "illicit_cov_in": 0.8712186689714779,
+      "illicit_cov_out": 0.7784500144050706,
+      "licit_h_in": 0.9211984863987229,
+      "licit_h_out": 0.9776603851512292,
+      "illicit_mean_in_deg": 3.4232209737827715,
+      "illicit_mean_out_deg": 12.723998847594354,
+      "licit_mean_in_deg": 1.1021089989714115,
+      "licit_mean_out_deg": 1.0387389191183976,
+      "flip_test_illicit": {
+        "observed_h_out_minus_h_in": 0.09969998279396697,
+        "null_mean": 0.00044092204526889167,
+        "null_std": 0.007821864725624275,
+        "p_value_two_sided": 0.0,
+        "perms": 200
+      }
+    },
+    "non_laundering_edges": {
+      "n_edges": 570915,
+      "edge_homophily": 0.911697888477269,
+      "adjusted_homophily": -0.030756714627338654,
+      "P(dst illicit | src illicit)": 0.009486393254120352,
+      "P(src illicit | dst illicit)": 0.041856040587675725,
+      "illicit_h_in": 0.07512127190028038,
+      "illicit_h_out": 0.04791675481564643,
+      "illicit_cov_in": 0.7565543071161048,
+      "illicit_cov_out": 0.5280898876404494,
+      "licit_h_in": 0.9211984863987229,
+      "licit_h_out": 0.9776603851512292,
+      "illicit_mean_in_deg": 2.7257274560645346,
+      "illicit_mean_out_deg": 12.026505329876116,
+      "licit_mean_in_deg": 1.1021089989714115,
+      "licit_mean_out_deg": 1.0387389191183976,
+      "flip_test_illicit": {
+        "observed_h_out_minus_h_in": -0.02720451708463395,
+        "null_mean": 2.7615152648454328e-05,
+        "null_std": 0.004729059792976277,
+        "p_value_two_sided": 0.0,
+        "perms": 200
+      }
+    }
+  },
+  "any/val": {
+    "n_nodes": 235433,
+    "n_illicit": 1497,
+    "all_edges": {
+      "n_edges": 258895,
+      "edge_homophily": 0.8942853280287375,
+      "adjusted_homophily": 0.01990038146847714,
+      "P(dst illicit | src illicit)": 0.04197761194029851,
+      "P(src illicit | dst illicit)": 0.39907768712309327,
+      "illicit_h_in": 0.5519744555707499,
+      "illicit_h_out": 0.5422457649345203,
+      "illicit_cov_in": 0.7875751503006012,
+      "illicit_cov_out": 0.6987307949231797,
+      "licit_h_in": 0.8872823882802388,
+      "licit_h_out": 0.9903912412722398,
+      "illicit_mean_in_deg": 1.8830995323981297,
+      "illicit_mean_out_deg": 17.90247160988644,
+      "licit_mean_in_deg": 1.0946412694070173,
+      "licit_mean_out_deg": 0.9921303262430751,
+      "flip_test_illicit": {
+        "observed_h_out_minus_h_in": -0.009728690636229609,
+        "null_mean": -0.0010000015856551309,
+        "null_std": 0.013860722407743525,
+        "p_value_two_sided": 0.48,
+        "perms": 200
+      }
+    },
+    "non_laundering_edges": {
+      "n_edges": 257884,
+      "edge_homophily": 0.8938708876859364,
+      "adjusted_homophily": -0.04780260330299774,
+      "P(dst illicit | src illicit)": 0.004420489355926946,
+      "P(src illicit | dst illicit)": 0.06305309734513274,
+      "illicit_h_in": 0.11070110701107011,
+      "illicit_h_out": 0.017343881083373463,
+      "illicit_cov_in": 0.5430861723446894,
+      "illicit_cov_out": 0.39879759519038077,
+      "licit_h_in": 0.8872823882802388,
+      "licit_h_out": 0.9903912412722398,
+      "illicit_mean_in_deg": 1.207748830995324,
+      "illicit_mean_out_deg": 17.227120908483634,
+      "licit_mean_in_deg": 1.0946412694070173,
+      "licit_mean_out_deg": 0.9921303262430751,
+      "flip_test_illicit": {
+        "observed_h_out_minus_h_in": -0.09335722592769664,
+        "null_mean": 0.00046872345081888883,
+        "null_std": 0.010497879666784964,
+        "p_value_two_sided": 0.0,
+        "perms": 200
+      }
+    }
+  },
+  "any/test": {
+    "n_nodes": 354447,
+    "n_illicit": 1397,
+    "all_edges": {
+      "n_edges": 375225,
+      "edge_homophily": 0.910453727763342,
+      "adjusted_homophily": 0.011498406567946692,
+      "P(dst illicit | src illicit)": 0.03381047995336486,
+      "P(src illicit | dst illicit)": 0.21704781704781706,
+      "illicit_h_in": 0.4430557960134314,
+      "illicit_h_out": 0.5446868613430405,
+      "illicit_cov_in": 0.8267716535433071,
+      "illicit_cov_out": 0.7065139584824625,
+      "licit_h_in": 0.9131451415754502,
+      "licit_h_out": 0.9848795043355041,
+      "illicit_mean_in_deg": 3.443092340730136,
+      "illicit_mean_out_deg": 22.10307802433787,
+      "licit_mean_in_deg": 1.049185667752443,
+      "licit_mean_out_deg": 0.9753491006939528,
+      "flip_test_illicit": {
+        "observed_h_out_minus_h_in": 0.10163106532960903,
+        "null_mean": 0.0004162596080741504,
+        "null_std": 0.013728038974685506,
+        "p_value_two_sided": 0.0,
+        "perms": 200
+      }
+    },
+    "non_laundering_edges": {
+      "n_edges": 374299,
+      "edge_homophily": 0.9102321940480739,
+      "adjusted_homophily": -0.04003383491045045,
+      "P(dst illicit | src illicit)": 0.003939636752136752,
+      "P(src illicit | dst illicit)": 0.03038105046343975,
+      "illicit_h_in": 0.08571428571428572,
+      "illicit_h_out": 0.01340022108263674,
+      "illicit_cov_in": 0.6614173228346457,
+      "illicit_cov_out": 0.4015748031496063,
+      "licit_h_in": 0.9131451415754502,
+      "licit_h_out": 0.9848795043355041,
+      "illicit_mean_in_deg": 2.7802433786685756,
+      "illicit_mean_out_deg": 21.440229062276305,
+      "licit_mean_in_deg": 1.049185667752443,
+      "licit_mean_out_deg": 0.9753491006939528,
+      "flip_test_illicit": {
+        "observed_h_out_minus_h_in": -0.07231406463164898,
+        "null_mean": -0.0002362538150166079,
+        "null_std": 0.008422747904715882,
+        "p_value_two_sided": 0.0,
+        "perms": 200
+      }
+    }
+  },
+  "sender/train": {
+    "n_nodes": 512907,
+    "n_illicit": 1745,
+    "all_edges": {
+      "n_edges": 573336,
+      "edge_homophily": 0.9211474597792568,
+      "adjusted_homophily": -0.013224881081081634,
+      "P(dst illicit | src illicit)": 0.015372936040994496,
+      "P(src illicit | dst illicit)": 0.14886285320468642,
+      "illicit_h_in": 0.21451360745863599,
+      "illicit_h_out": 0.14088127433291422,
+      "illicit_cov_in": 0.7438395415472779,
+      "illicit_cov_out": 1.0,
+      "licit_h_in": 0.9221663286623641,
+      "licit_h_out": 0.9912920635328467,
+      "illicit_mean_in_deg": 2.4945558739255014,
+      "illicit_mean_out_deg": 24.15587392550143,
+      "licit_mean_in_deg": 1.1131167809813718,
+      "licit_mean_out_deg": 1.0391695783332877,
+      "flip_test_illicit": {
+        "observed_h_out_minus_h_in": -0.07363233312572176,
+        "null_mean": 0.00014278211345025328,
+        "null_std": 0.007712504156510398,
+        "p_value_two_sided": 0.0,
+        "perms": 200
+      }
+    },
+    "non_laundering_edges": {
+      "n_edges": 570915,
+      "edge_homophily": 0.9242304020738639,
+      "adjusted_homophily": -0.031226820265088877,
+      "P(dst illicit | src illicit)": 0.004480128866628074,
+      "P(src illicit | dst illicit)": 0.04584084470770023,
+      "illicit_h_in": 0.08208155939560897,
+      "illicit_h_out": 0.008729718968735783,
+      "illicit_cov_in": 0.6934097421203438,
+      "illicit_cov_out": 0.5020057306590258,
+      "licit_h_in": 0.9248892734603213,
+      "licit_h_out": 0.9912920635328467,
+      "illicit_mean_in_deg": 2.225214899713467,
+      "illicit_mean_out_deg": 22.768481375358167,
+      "licit_mean_in_deg": 1.109299987088242,
+      "licit_mean_out_deg": 1.0391695783332877,
+      "flip_test_illicit": {
+        "observed_h_out_minus_h_in": -0.07335184042687319,
+        "null_mean": 0.00045819064515635415,
+        "null_std": 0.007886810747861767,
+        "p_value_two_sided": 0.0,
+        "perms": 200
+      }
+    }
+  },
+  "sender/val": {
+    "n_nodes": 235433,
+    "n_illicit": 740,
+    "all_edges": {
+      "n_edges": 258895,
+      "edge_homophily": 0.8980358832731417,
+      "adjusted_homophily": -0.038325309146629266,
+      "P(dst illicit | src illicit)": 0.00790106492614222,
+      "P(src illicit | dst illicit)": 0.3376835236541599,
+      "illicit_h_in": 0.3171406003159557,
+      "illicit_h_out": 0.12440120825188788,
+      "illicit_cov_in": 0.5702702702702702,
+      "illicit_cov_out": 1.0,
+      "licit_h_in": 0.887393628858963,
+      "licit_h_out": 0.9985114097629533,
+      "illicit_mean_in_deg": 0.8283783783783784,
+      "illicit_mean_out_deg": 35.40405405405406,
+      "licit_mean_in_deg": 1.1005100279940176,
+      "licit_mean_out_deg": 0.9914910116620436,
+      "flip_test_illicit": {
+        "observed_h_out_minus_h_in": -0.19273939206406782,
+        "null_mean": -0.0014133262250612647,
+        "null_std": 0.01256576132082033,
+        "p_value_two_sided": 0.0,
+        "perms": 200
+      }
+    },
+    "non_laundering_edges": {
+      "n_edges": 257884,
+      "edge_homophily": 0.9009942454747095,
+      "adjusted_homophily": -0.047261037775408646,
+      "P(dst illicit | src illicit)": 0.002461489598221375,
+      "P(src illicit | dst illicit)": 0.13247863247863248,
+      "illicit_h_in": 0.14133333333333334,
+      "illicit_h_out": 0.006443332806596868,
+      "illicit_cov_in": 0.5067567567567568,
+      "illicit_cov_out": 0.3932432432432432,
+      "licit_h_in": 0.8898267587632845,
+      "licit_h_out": 0.9985114097629533,
+      "illicit_mean_in_deg": 0.6324324324324324,
+      "illicit_mean_out_deg": 34.037837837837834,
+      "licit_mean_in_deg": 1.0968201011534218,
+      "licit_mean_out_deg": 0.9914910116620436,
+      "flip_test_illicit": {
+        "observed_h_out_minus_h_in": -0.13489000052673647,
+        "null_mean": 9.500129786178993e-05,
+        "null_std": 0.01753923818215116,
+        "p_value_two_sided": 0.0,
+        "perms": 200
+      }
+    }
+  },
+  "sender/test": {
+    "n_nodes": 354447,
+    "n_illicit": 713,
+    "all_edges": {
+      "n_edges": 375225,
+      "edge_homophily": 0.9145472716370178,
+      "adjusted_homophily": -0.03203338938795774,
+      "P(dst illicit | src illicit)": 0.006768580579126358,
+      "P(src illicit | dst illicit)": 0.09373571101966163,
+      "illicit_h_in": 0.2274121255012975,
+      "illicit_h_out": 0.12756329285483578,
+      "illicit_cov_in": 0.6605890603085554,
+      "illicit_cov_out": 0.9985974754558204,
+      "licit_h_in": 0.9132730695054799,
+      "licit_h_out": 0.9919373088108184,
+      "illicit_mean_in_deg": 3.067321178120617,
+      "illicit_mean_out_deg": 42.47826086956522,
+      "licit_mean_in_deg": 1.0545720795852251,
+      "licit_mean_out_deg": 0.9751338576444447,
+      "flip_test_illicit": {
+        "observed_h_out_minus_h_in": -0.09984883264646172,
+        "null_mean": -0.0010347547994809232,
+        "null_std": 0.012186089795892613,
+        "p_value_two_sided": 0.0,
+        "perms": 200
+      }
+    },
+    "non_laundering_edges": {
+      "n_edges": 374299,
+      "edge_homophily": 0.9164598355859888,
+      "adjusted_homophily": -0.03888904692837578,
+      "P(dst illicit | src illicit)": 0.002520350124314567,
+      "P(src illicit | dst illicit)": 0.03599221789883268,
+      "illicit_h_in": 0.1125,
+      "illicit_h_out": 0.0013189327066665914,
+      "illicit_cov_in": 0.6171107994389902,
+      "illicit_cov_out": 0.4011220196353436,
+      "licit_h_in": 0.9148051075434422,
+      "licit_h_out": 0.9919373088108184,
+      "illicit_mean_in_deg": 2.8835904628330997,
+      "illicit_mean_out_deg": 41.17952314165498,
+      "licit_mean_in_deg": 1.052324628110388,
+      "licit_mean_out_deg": 0.9751338576444447,
+      "flip_test_illicit": {
+        "observed_h_out_minus_h_in": -0.11118106729333341,
+        "null_mean": 0.00010001333084413526,
+        "null_std": 0.014387846274401485,
+        "p_value_two_sided": 0.0,
+        "perms": 200
+      }
+    }
+  }
+}

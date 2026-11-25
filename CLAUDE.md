@@ -18,6 +18,7 @@ MSc thesis repo: heterophily-aware, directional GNNs for money-laundering detect
 ## End of every session
 - Add the session entry to `docs/SESSIONS.md` (Done / Files / Decisions / Open / Environment) and its index row.
 - Update `docs/CONTEXT.md` §2 Status and §6 Open questions, and its "Last updated" line.
+- If any result changes a finding, update `docs/FINDINGS.md` (thesis-ready findings and claims register).
 - Propose a commit message whose subject starts with `[Snn]`; after the user commits, record the hash in `SESSIONS.md`.
 
 ## Research standards (from the research brief)
