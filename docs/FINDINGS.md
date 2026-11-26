@@ -27,6 +27,27 @@ node-adaptive gating on these datasets.
 
 ---
 
+## 0a. Answers to the research questions (conclusions chapter material)
+
+| Research question | Answer | Evidence | Strength |
+|---|---|---|---|
+| **RQ1.** Is heterophily in AML transaction graphs direction-dependent for illicit nodes? | **Yes, on both datasets.** Illicit nodes' incoming neighbours are more often illicit than their outgoing neighbours. | Elliptic: h_in 0.663 vs h_out 0.521, permutation p < 0.001, holds in train and test periods (§2.1). AMLworld, non-laundering edges: h_in > h_out in all 6 rule × window cases, p < 0.005 each, but small (h_in ≤ 0.14) (§2.2). | Strong on Elliptic; consistent but weak on AMLworld. |
+| **RQ2.** Does directional aggregation improve illicit-node detection over undirected aggregation? | **Not significantly** on either dataset. | Elliptic: no graph model beats features (§2.3). AMLworld: no directed-vs-undirected contrast excludes 0 at the two-level 95% CI (§2.4, Table B); DirGNN − SAGE positive in 4/5 seeds under `any` but n.s. | Negative result with adequate controls (2×2 ablation, 5 seeds, two-level bootstrap). |
+| **RQ3.** Does a node-adaptive gate (NADir) improve on a global gate? | **No.** Not beneficial by the pre-registered decision rule. | NADir − Dir-Global: +0.012 [−0.033, +0.065] (`any`), +0.011 [−0.030, +0.039] (`sender`) (§2.4). | Negative result, pre-registered. |
+| Context for RQ2/RQ3: does graph structure help at all? | **Depends on the dataset.** No on Elliptic; yes on AMLworld (`any`). | SAGE − MLP +0.132 [+0.099, +0.157], 5/5 seeds (§2.4). | Strong. |
+
+**What the thesis contributes, given these answers:**
+1. Evidence on two datasets (one real, one synthetic) that heterophily in AML graphs is direction-dependent, measured
+   with adjusted homophily and an edge-flip permutation test. The test also controls for the mechanical homophily
+   created by deriving account labels from transactions (RQ1).
+2. A controlled 2×2 ablation (undirected/directed × global/node gate) under temporal, inductive splits with
+   training-variance-aware inference, showing that the RQ1 asymmetry does **not** translate into reliable detection gains
+   on these datasets, and identifying when graph structure helps at all (RQ2, RQ3).
+3. NADir, a directional gate whose learned weights are class-differentiated and interpretable, and which avoids the
+   collapse of an undirected node gate (C5, C6). It is the best point estimate on AMLworld (`any`), but not significantly so.
+
+---
+
 ## 1. Methodology chapter: what was done (and why)
 
 ### 1.1 Research questions as tested
@@ -269,6 +290,8 @@ Under `sender`, no model leads on every pattern (`analysis.md`).
   over the strongest graph baselines are within training variance.
 - N2. That node-adaptive gating improves on a global directional gate (pre-registered test: CI includes 0 under both rules).
 - N3. That directional aggregation significantly improves detection on these datasets (withdrawn in S03).
+- N5. That per-node weighting of in- vs out-neighbours is a new mechanism: NDDGNN (Huang et al., IJCAI 2024) and DHGNN
+  (Zhang et al., Information Fusion) already do this on general benchmarks. The novelty is the AML evaluation, not the mechanism.
 - N4. Comparability with Multi-GNN or other transaction-level AMLworld results: different task (accounts, not
   transactions) and features (node aggregates, not edge features).
 
@@ -284,6 +307,9 @@ Under `sender`, no model leads on every pattern (`analysis.md`).
   below ~0.03 cannot be resolved. Seed-averaged scores are 5-model ensembles; the two-level bootstrap treats the 5 seeds
   as the population of training runs.
 - **No hyperparameter tuning:** shared defaults favour no model in particular but may under-serve all of them; DirGNN α fixed at 0.5.
+- **Gate form differs from the proposal:** NAMix gates are a softmax over self/in/out (sum to one), not the proposal's
+  independent sigmoids, so "both high" or "both low" cannot be expressed. All four 2×2 variants share the form, so the
+  ablation is internally fair; independent gates are untested.
 - **Non-determinism:** CPU results depend on thread count (Elliptic AF); GPU scatter is non-deterministic. CPU S01 runs are the Elliptic reference.
 - **Label construction (AMLworld):** account labels are derived from transaction flags, which induces mechanical
   homophily (handled in §2.2) and makes results depend on the rule (`any` vs `sender`).

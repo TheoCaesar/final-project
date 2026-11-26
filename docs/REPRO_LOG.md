@@ -479,3 +479,46 @@ Command (user, Windows): `python src/aml_analysis.py --res results_aml` (two-lev
 - Visual check of the regenerated figures: `fig_aml_patterns` correct. `fig_aml_prauc` plots 5-seed data but its axis label
   said "over 3 seeds" (hard-coded in `src/figures.py`). Fixed to use the actual number of seeds in `runs.csv`.
   Regenerate with `python src/figures.py --out results_aml --aml`. Only the label text changes.
+
+## 2026-11-26 09:05 UTC — FINDINGS: explicit answers to the research questions
+
+- Added §0a to `docs/FINDINGS.md`: one table answering RQ1–RQ3 (answer, evidence, strength) plus the three contributions
+  that follow from those answers. No new results; it consolidates §2–§3.
+- Regenerated `results_aml/fig_aml_prauc` with the corrected seed-count label ("over 5 seeds") and visually checked it.
+
+## 2026-11-26 09:50 UTC — Final defence materials (defence on 2026-11-27)
+
+- The user's final defence is tomorrow, a 10–15 minute talk. The planned synthetic regime study (S05–S06) is not attempted
+  before it: unchecked overnight results would be indefensible. It is presented as future work.
+- Two decks, same storyline, for the user to choose between:
+  - `defence/Heterophily_AML_MSc_Defence.pptx`: 17 slides following the proposal's structure and wording (RQs and H1/H2
+    as approved), with results, hypothesis verdicts and an expected-vs-delivered contributions table. Rebuilt from the
+    proposal's text because the original .pptx file was not available; Office fonts (Cambria/Calibri), validated, rendered
+    and checked.
+  - New Slides deck (claude.ai artifact "Direction-Dependent Heterophily in AML Graphs — MSc Defence"), 16 slides, RQs in
+    the tested form (RQ3 = node gate vs global gate, with the role analysis).
+- `docs/DEFENCE_QA.md`: 23 likely examiner questions with short answers referenced to FINDINGS sections.
+- **Deviation from the proposal, now stated explicitly in both decks and the Q&A:** the proposal (and the 2026-11-24
+  design notes) specified independent sigmoid gates; `src/models.py` NAMix uses a softmax over self/in/out (sum to one).
+  All four 2×2 variants share this form, so the ablation is internally fair, but the proposal's "both high / both low"
+  cases are not representable. Listed as a limitation and as the next model variant.
+
+## 2026-11-26 14:20 UTC — Literature search: closest prior work found; novelty claim corrected
+
+- Web search for the literature-review gaps (sources verified on the web, listed in `docs/LIT_REVIEW_PLAN.md`).
+- **Found two close prior works on per-node directional weighting:** NDDGNN (Huang et al., IJCAI 2024; separate in/out
+  aggregation fused with per-node weights from in/out Dirichlet energy and degree embeddings) and DHGNN (Zhang et al.,
+  arXiv:2505.22362, Information Fusion; per-node resettable gating, separate forward/backward encoders). Both are evaluated on
+  general benchmarks only; neither uses financial or AML data.
+- **Consequence:** the proposal's gap statement ("none is known to learn, for each node, how much to trust incoming versus
+  outgoing neighbours") holds only for AML data. Corrected in both defence decks (new deck slide 2; PowerPoint slide 3 table
+  and references), in `docs/DEFENCE_QA.md` (Q21a) and in `docs/FINDINGS.md` (N5). The contribution is the AML-specific
+  analysis and the controlled test, not the mechanism.
+- Added `docs/LIT_REVIEW_PLAN.md` (chapter 2 structure and source list) and the writing plan to `docs/CONTEXT.md` §6a.
+
+## 2026-11-26 14:50 UTC — Glossary added
+
+- `docs/GLOSSARY.md`: abbreviations table plus glossary of thesis-specific meanings (money laundering, graphs and homophily,
+  models and gates, data handling, training and evaluation, project workflow). Listed in `docs/CONTEXT.md` repo map.
+- Pending from the user: AML papers to upload (for `docs/LIT_REVIEW_PLAN.md`); a real-world anonymised dataset found via a
+  paper, to be assessed after the defence (directed edges, laundering labels, timestamps, licence).

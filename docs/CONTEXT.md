@@ -53,6 +53,9 @@ results_gpu5/             Elliptic replication (S02, GPU, 5 seeds)
 results_aml/              AMLworld (S02, GPU): homophily, runs, gates, summary, analysis, fig_aml_*
 docs/CONTEXT.md           this file: briefing
 docs/FINDINGS.md          thesis-ready findings: results per RQ, claims register, limitations, figure map
+docs/GLOSSARY.md          abbreviations and glossary (what each term means in this thesis)
+docs/LIT_REVIEW_PLAN.md   chapter 2 structure and verified source list
+docs/DEFENCE_QA.md        likely examiner questions with answers
 docs/REPRO_LOG.md         detailed, timestamped log of every step and decision (append-only)
 docs/SESSIONS.md          one short entry per session; session ID ↔ commit tag
 ```
@@ -92,6 +95,19 @@ docs/SESSIONS.md          one short entry per session; session ID ↔ commit tag
 5. Optional robustness: LI-Small; DirGNN α ∈ {0, 0.5, 1}.
 6. Thesis writing can start: methods (FINDINGS §1) and results (§2) are stable. Figures: `fig_direction_homophily`,
    `fig_model_prauc`, `fig_aml_prauc`, `fig_aml_patterns`.
+
+## 6a. Thesis writing plan (after the 2026-11-27 defence)
+
+| Order | Chapter | Source | Status |
+|---|---|---|---|
+| 1 | Methodology | FINDINGS §1, REPRO_LOG, `src/` | material ready; write prose, add hyperparameter table and NAMix equations, state softmax-gate deviation |
+| 2 | Results | FINDINGS §2, `results*/summary.md`, `analysis.md`, 4 figures | material ready; full tables to appendix |
+| 3 | Literature review | `docs/LIT_REVIEW_PLAN.md` | **main gap**: ~30–40 references; must discuss NDDGNN and DHGNN as closest prior work |
+| 4 | Discussion | FINDINGS §3–4 + chapter 2 | needs interpretation against the literature |
+| 5 | Introduction | proposal slides 3–11, FINDINGS §0a | rewrite contribution statement (AML evaluation, not mechanism novelty) |
+| 6 | Conclusion | FINDINGS §0a, future work | material ready |
+| 7 | Abstract | draft in chat 2026-11-26 (to be saved) | revise last to match the chapters |
+| — | Ethics/data statement, reproducibility paragraph, appendices | REPRO_LOG, SESSIONS, requirements | assemble |
 
 ## 7. Quick commands
 
