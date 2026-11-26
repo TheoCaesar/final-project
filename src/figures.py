@@ -64,7 +64,7 @@ def fig_aml(res):
         ax.errorbar(g["mean"], [i + off for i in range(len(order))], xerr=g["std"], fmt="o", ms=6, color=c,
                     ecolor=c, elinewidth=1.5, capsize=0, label=lab, zorder=3)
     ax.set_yticks(range(len(order)), order); ax.xaxis.grid(True, color=GRID, zorder=0)
-    ax.set_xlabel("Test PR-AUC, illicit accounts (mean ± sd over 3 seeds)")
+    ax.set_xlabel(f"Test PR-AUC, illicit accounts (mean ± sd over {r.seed.nunique()} seeds)")
     ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=1, fontsize=9)
     ax.set_title("AMLworld HI-Small: model comparison (test 9–10 Sep)", fontsize=10, color=INK, loc="left", pad=40)
     save(fig, res, "fig_aml_prauc")

@@ -472,3 +472,10 @@ Command (user, Windows): `python src/aml_analysis.py --res results_aml` (two-lev
 
 - `src/figures.py` failed on Windows: `matplotlib` was never listed in `requirements.txt` (it was installed in the cloud
   workspace only). Added `matplotlib==3.11.2` (has a cp314 Windows wheel). Install with `python -m pip install matplotlib==3.11.2`.
+
+## 2026-11-26 08:35 UTC — S03 closed; figure label fix (S04 carry-over)
+
+- S03 committed as `0521700` (tagged `[S03]`); hash recorded in `docs/SESSIONS.md` (uncommitted, goes in with S04).
+- Visual check of the regenerated figures: `fig_aml_patterns` correct. `fig_aml_prauc` plots 5-seed data but its axis label
+  said "over 3 seeds" (hard-coded in `src/figures.py`). Fixed to use the actual number of seeds in `runs.csv`.
+  Regenerate with `python src/figures.py --out results_aml --aml`. Only the label text changes.

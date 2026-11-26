@@ -16,7 +16,7 @@ Detailed, timestamped reasoning for every step lives in [`REPRO_LOG.md`](REPRO_L
 |---|---|---|---|
 | S01 | 2026-11-25 | Pipeline, direction analysis, baselines + NADir on Elliptic | `e0542e3`, `3e37f4f` (untagged) |
 | S02 | 2026-11-25 | AMLworld account classification, GPU setup, Elliptic 5-seed replication | `38aa079` (untagged; amended from `b3843b9`) |
-| S03 | 2026-11-26 | 5-seed AMLworld, two-level bootstrap, node-gate test (negative), findings revised | _fill after commit_ |
+| S03 | 2026-11-26 | 5-seed AMLworld, two-level bootstrap, node-gate test (negative), findings revised | `0521700` |
 
 ---
 
@@ -137,4 +137,4 @@ Analysis scripts run in the cloud workspace (Linux, Python 3.13.18, CPU).
 
 **Environment:** same as S02 (Windows, T600, torch 2.15.0+cu132; analysis on the user's CPU).
 
-**Commit:** _fill after commit_
+**Commit:** `0521700` (`[S03] 5-seed AMLworld + two-level bootstrap: …`). First tagged commit: `git log --grep "\[S03\]"` finds it.
