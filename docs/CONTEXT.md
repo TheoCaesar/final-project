@@ -1,7 +1,7 @@
 # Project context — read this first
 
 Start-of-session briefing for anyone (human or AI assistant) resuming work on this repo.
-Keep it current: update **Status** and **Open questions** at the end of every session. Last updated: 2026-11-25 (S02).
+Keep it current: update **Status** and **Open questions** at the end of every session. Last updated: 2026-11-26 (S03).
 
 ## 1. What this project is
 
@@ -18,7 +18,7 @@ directional GNNs?
 **Guiding principle (from the research brief):** optimise for a rigorously explained finding, not for a novel model.
 Do not overclaim. If evidence contradicts the hypothesis, report it and pivot.
 
-## 2. Status (end of S02, 2026-11-25)
+## 2. Status (end of S03, 2026-11-26)
 
 | Stage | State | Key result |
 |---|---|---|
@@ -26,12 +26,12 @@ Do not overclaim. If evidence contradicts the hypothesis, report it and pivot.
 | 2 Direction analysis, Elliptic | **done** | Illicit h_in 0.663 vs h_out 0.521; p < 0.001; holds in train and test periods. |
 | 2 Direction analysis, AMLworld | **done** | Excluding laundering edges: h_in > h_out in all 6 rule×window cases (p < 0.005), same sign as Elliptic but tiny (h_in ≤ 0.14). Near-zero adjusted homophily. Out-degree 13–42 vs ~1 is the big directional signal. |
 | 3/4 Elliptic | **done** (3 seeds CPU + 5 seeds GPU) | Graph adds little; NADir ≈ baselines (LF 0.725–0.738 vs MLP 0.735–0.739); AF: RF best (0.764). |
-| 3/4 AMLworld HI-Small, accounts | **done** (3 seeds GPU, 2 label rules) | Graph ×3–4 over MLP/RF. Rule `any`: NADir best (seed-avg PR-AUC 0.218, ROC 0.936), direction helps (NADir−CAGNN +0.028, DirGNN−SAGE +0.025, CIs > 0), but NADir ≈ Dir-Global (+0.002, n.s.). Rule `sender`: Undir-Global best (0.222); direction mixed. NADir top recall on all 8 laundering patterns under `any`. |
+| 3/4 AMLworld HI-Small, accounts | **done** (5 seeds GPU, 2 label rules, two-level bootstrap) | Graph ×3.4 over MLP/RF under `any` (robust, 5/5 seeds). NADir best point estimate (seed-avg 0.217) and top recall on all 8 patterns, but **no directed-vs-undirected or node-gate contrast is significant** once training variance is included. Pre-registered node-gate test: not beneficial. S02 "direction helps significantly" withdrawn. |
 
-Current framing: *direction-dependent heterophily exists on both datasets. Directional aggregation helps where structure
-matters (AMLworld, label = sent or received), not on Elliptic. The node-adaptive gate on its own is not shown to add
-value over a global directional gate; its gates are class-interpretable.* Do not claim NADir is SOTA, or that the
-node gate is the source of the gains.
+Current framing: *direction-dependent heterophily exists on both datasets, and graph structure matters on AMLworld.
+Neither directional aggregation nor node-adaptive gating gives a statistically reliable gain over strong undirected
+baselines; NADir is the best point estimate with interpretable gates.* Do not claim NADir, direction or the node gate
+significantly improves detection.
 
 ## 3. Repo map
 
@@ -82,15 +82,16 @@ docs/SESSIONS.md          one short entry per session; session ID ↔ commit tag
 
 ## 6. Open questions / next steps
 
-1. **Is the node gate worth it?** NADir ≈ Dir-Global on AMLworld (`any`), and NADir is 3–5× slower. Options: more
-   seeds/tuning to test the gap, or reframe the contribution as directional aggregation plus interpretable gates.
-2. **Seed variance:** NADir per-seed sd is large (0.043 PR-AUC on `any`). Run 5 seeds on AMLworld before final claims.
-3. **Label rule:** under `sender` the node gate collapses in the undirected variant (CAGNN-style gate_self ≈ 0.97) and
-   direction hurts global-gate models. Explain this, or justify `any` as the primary rule.
+1. **Thesis framing (decide next):** contribution = (a) direction-dependent heterophily analysis on two datasets, (b) a
+   controlled 2×2 ablation showing where graph structure and direction do and do not help, (c) an interpretable
+   directional gate. Not a new SOTA model.
+2. Optional, could change the result: modest tuning (lr, hidden, epochs; NADir hit the 200-epoch cap in 2/5 seeds).
+   Pre-register the grid before running.
+3. Label rule: justify `any` as primary (or report both); explain MLP seed instability under `sender`.
 4. Multi-GNN (Egressy et al., 2024) in the literature comparison; note our features are node aggregates, not edge features.
-5. Optional robustness: LI-Small (low illicit ratio); hyperparameter search; DirGNN α ∈ {0, 0.5, 1}.
-6. Thesis writing: methods chapter (data, labels, split, artifacts handled) can start now; results chapter has
-   figures `fig_direction_homophily`, `fig_model_prauc`, `fig_aml_prauc`, `fig_aml_patterns`.
+5. Optional robustness: LI-Small; DirGNN α ∈ {0, 0.5, 1}.
+6. Thesis writing can start: methods (FINDINGS §1) and results (§2) are stable. Figures: `fig_direction_homophily`,
+   `fig_model_prauc`, `fig_aml_prauc`, `fig_aml_patterns`.
 
 ## 7. Quick commands
 
@@ -99,7 +100,7 @@ python src\homophily.py --raw data\elliptic --out results --perms 1000
 python src\train.py --raw data\elliptic --out results --seeds 0,1,2 --features LF,AF --epochs 200 --patience 25 --threads 2
 python src\summarize.py --out results
 python src\figures.py --out results
-python src/train_aml.py --raw data/amlworld --rule any --device cuda      # then --rule sender
+python src/train_aml.py --raw data/amlworld --rule any --seeds 0,1,2,3,4 --device cuda      # then --rule sender
 python src/aml_analysis.py --res results_aml
 python src/summarize.py --out results_aml && python src/figures.py --out results_aml --aml
 ```

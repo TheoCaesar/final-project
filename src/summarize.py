@@ -1,5 +1,5 @@
 """Aggregate results/runs.csv and gates.csv into results/summary.md (mean ± sd over seeds)."""
-import argparse, os
+import argparse, os, sys
 import pandas as pd
 
 COLS = ["test_pr_auc", "test_roc_auc", "test_f1@val", "test_precision@val", "test_recall@val",
@@ -38,9 +38,11 @@ def main():
         gt = pd.read_csv(gp)
         agg = gt.groupby([key, "model", "layer", "class"])[["gate_self", "gate_in", "gate_out", "gate_nbr"]].mean().round(3)
         L += ["\n## Mean gate weights on test nodes (averaged over seeds)\n", agg.reset_index().to_markdown(index=False)]
-    open(os.path.join(a.out, "summary.md"), "w").write("\n".join(L) + "\n")
+    open(os.path.join(a.out, "summary.md"), "w", encoding="utf-8").write("\n".join(L) + "\n")
     print("\n".join(L))
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to cp1252
     main()

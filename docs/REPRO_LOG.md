@@ -411,3 +411,64 @@ node-adaptive gate is interpretable, but its benefit over a global directional g
   RQ and dataset, cross-dataset synthesis, claims register: supported / not supported / open, threats to validity,
   figure map, references). Every number is traced to a results file. Copy stored in the claude.ai Project as
   `claude/FINDINGS.md`. Update it whenever a later session changes a finding.
+
+## 2026-11-25 23:00 UTC — S03 start: testing the node gate (5 seeds on AMLworld)
+
+- Goal (CONTEXT §6, items 1–2): decide whether NADir's node-adaptive gate beats a global directional gate
+  (NADir vs Dir-Global), which the S02 test-only bootstrap could not separate (+0.002, n.s.) given NADir's
+  per-seed sd of 0.043.
+- Plan: add seeds 3 and 4 for all 10 models under both label rules (`train_aml.py` is resumable, so seeds 0–2 are kept),
+  giving 5 seeds per model. Same settings as S02; GPU on the user's machine.
+- `src/aml_analysis.py` extended: (a) **two-level paired bootstrap**, resampling seeds (shared seed indices for both
+  models) and test accounts (Poisson weights), so the CI includes training variance (`--B2`, default 500);
+  (b) per-seed paired differences (mean ± sd, number of seeds > 0). The test-only bootstrap from S02 is still reported.
+- Check on the existing 3 seeds (40 resamples, indicative only): NADir − Dir-Global two-level 95% CI [−0.043, +0.055];
+  per-seed −0.006 ± 0.058 (1/3 seeds > 0). Inconclusive, hence the extra seeds.
+- **Decision rule set before seeing the new results:** the node gate is called beneficial only if the two-level 95% CI
+  for NADir − Dir-Global excludes 0 under rule `any` (primary) and is not significantly negative under `sender`.
+  Otherwise the thesis attributes gains to direction, not node adaptivity.
+
+## 2026-11-26 06:30 UTC — S03: seeds 3–4 done; Windows encoding fix
+
+- The user ran seeds 3 and 4 for both rules on GPU: `results_aml/runs.csv` now has 5 seeds for all 10 models × 2 rules (100 runs).
+- `python src/aml_analysis.py` crashed on Windows when writing `analysis.md`: Python's default file encoding there is cp1252,
+  which cannot encode "Δ". Fix: every text file the scripts write is now opened with `encoding="utf-8"`
+  (`aml_analysis.py`, `aml_homophily.py`, `homophily.py`, `summarize.py`; `figures.py` reads JSON as UTF-8), and the scripts
+  that print tables switch stdout to UTF-8. No change to any computation.
+- The script in the user's folder was still the S02 version (no two-level bootstrap); it was replaced with the S03 version.
+  The crashed run had already overwritten `results_aml/analysis.json` with a one-level 5-seed analysis; it will be regenerated.
+- The S02 commit was amended by the user: its hash is `38aa079` (was `b3843b9`). `docs/SESSIONS.md` corrected.
+
+## 2026-11-26 07:10 UTC — S03 RESULT: 5 seeds, two-level bootstrap (supersedes S02 inference on AMLworld)
+
+Command (user, Windows): `python src/aml_analysis.py --res results_aml` (two-level B2 = 500, test-only B = 1000), then
+`summarize.py`. Tables: `results_aml/analysis.md`, `results_aml/summary.md`.
+
+- Per-seed PR-AUC, rule `any` (5 seeds): Undir-Global 0.195 ± 0.013, NADir 0.194 ± 0.032, DirGNN 0.190 ± 0.018,
+  CAGNN-style 0.188 ± 0.017, Dir-Global 0.187 ± 0.035, SAGE 0.177 ± 0.019, GCN 0.164, GAT 0.139, MLP 0.052, RF 0.050.
+  Seed-averaged: NADir 0.217, Undir-Global 0.207, Dir-Global 0.205. NADir ROC-AUC 0.933 ± 0.005 (best).
+- Rule `sender`: Undir-Global 0.188 ± 0.026, NADir 0.181 ± 0.019, SAGE 0.170 ± 0.057, Dir-Global 0.157, MLP 0.149 ± 0.047.
+- **Two-level 95% CIs (any):** SAGE − MLP +0.132 [+0.099, +0.157] (significant); NADir − MLP +0.162 [+0.118, +0.196];
+  every directed-vs-undirected and node-gate contrast includes 0: Dir-Global − Undir-Global −0.002 [−0.039, +0.020],
+  DirGNN − SAGE +0.012 [−0.007, +0.030] (4/5 seeds > 0), NADir − CAGNN-style +0.018 [−0.017, +0.044],
+  NADir − Dir-Global +0.012 [−0.033, +0.065], NADir − SAGE +0.030 [−0.003, +0.060].
+- **Sender:** only NADir − CAGNN-style (+0.068 [+0.007, +0.107]) and CAGNN-style − Undir-Global (−0.077 [−0.113, −0.013])
+  are significant; both reflect the undirected node gate collapsing to self (gate_self ≈ 0.97).
+- **Decision (rule fixed at 23:00 UTC before these results):** node gate **not beneficial**. NADir − Dir-Global CI includes
+  0 under `any` and `sender`.
+- **Correction to S02:** the S02 statements "direction helps significantly in 2 of 3 contrasts" and "NADir − SAGE
+  +0.044, significant" rested on 3 seeds and a test-only bootstrap. With 5 seeds and training variance included they
+  are not significant and are withdrawn. The test-only CIs (still in `analysis.md`) are kept for transparency only.
+- Pattern recall (5-seed ensemble, `any`): NADir still highest on all 8 patterns (fan-out 0.85 vs Dir-Global 0.71,
+  SAGE 0.65, MLP 0.09). Descriptive, no CIs.
+- Gate weights (5 seeds; previously layers were mixed): `any` layer 2 illicit in 0.31 vs licit 0.18; `sender` layer 1
+  illicit out 0.40 vs licit 0.21.
+- Run notes: NADir hit the 200-epoch cap in 2 of 5 `any` seeds (s0, s4). The `sender` seed 3 run took 4,643 s
+  (likely the laptop slept); results unaffected.
+- `docs/FINDINGS.md` revised: summary, §1.5, §2.4 (tables now 5 seeds + two-level CIs), §2.5, claims register (N3 added,
+  C4 downgraded to descriptive, C6 added), limitations. `docs/CONTEXT.md` status/framing/open questions updated.
+
+## 2026-11-26 07:15 UTC — S03: missing dependency
+
+- `src/figures.py` failed on Windows: `matplotlib` was never listed in `requirements.txt` (it was installed in the cloud
+  workspace only). Added `matplotlib==3.11.2` (has a cp314 Windows wheel). Install with `python -m pip install matplotlib==3.11.2`.

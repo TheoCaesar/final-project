@@ -4,7 +4,9 @@ Thesis-ready record of what the experiments found, how, and what may and may not
 chapter. Every number is traceable to a results file (given in brackets). Update this file when new results change a
 finding; record the change in `REPRO_LOG.md`.
 
-Status: S01–S02 (2026-11-25). Datasets: Elliptic, AMLworld HI-Small. Supersedes nothing.
+Status: S01–S03 (2026-11-26). Datasets: Elliptic, AMLworld HI-Small.
+**S03 revision:** AMLworld results now use 5 seeds and a two-level bootstrap that includes training variance. The S02
+statements that direction helps "significantly in 2 of 3 contrasts" did not survive this and are withdrawn (§2.4, §3).
 
 ---
 
@@ -12,14 +14,16 @@ Status: S01–S02 (2026-11-25). Datasets: Elliptic, AMLworld HI-Small. Supersede
 
 Edge direction shapes heterophily in money-laundering graphs. In both Elliptic and AMLworld, an illicit node's
 incoming neighbours are more often illicit than its outgoing neighbours (Elliptic: 0.66 vs 0.52; AMLworld, ordinary
-payments: 0.08–0.14 vs 0.00–0.05; edge-flip permutation tests p < 0.005 in every case). Whether this can be exploited
-depends on how much of the signal sits in graph structure. On Elliptic, where node features are strong and illicit
-homophily drifts over time, no graph model, directed or not, beats a feature-only MLP or random forest. On AMLworld,
-where laundering is defined by transaction patterns, graph models triple PR-AUC over feature-only models. Directional
-aggregation adds a further significant gain in two of three matched comparisons, and the proposed node-adaptive
-directional model (NADir) is the best model and the most sensitive across all eight laundering patterns. The
-per-node gate itself, however, is not shown to outperform a single global directional gate, so the gains are
-attributable to direction, not to node adaptivity.
+payments: 0.08–0.14 vs 0.00–0.05; edge-flip permutation tests p < 0.005 in every case). Whether graph learning can
+exploit this depends on how much of the signal sits in graph structure. On Elliptic, where node features are strong
+and illicit homophily drifts over time, no graph model beats a feature-only MLP or random forest. On AMLworld, where
+laundering is defined by transaction patterns, graph models more than triple PR-AUC over feature-only models, a result
+robust to both training and test-set variance. Among graph models, the proposed node-adaptive directional model
+(NADir) has the best point estimate (seed-averaged PR-AUC 0.217) and the highest recall on all eight laundering
+patterns. However, once training variance is accounted for (5 seeds, two-level bootstrap), its margins over
+undirected and globally-gated directional models are not statistically significant. The evidence therefore supports
+direction-dependent heterophily and the value of graph structure, but not a reliable gain from directionality or from
+node-adaptive gating on these datasets.
 
 ---
 
@@ -77,10 +81,14 @@ External baselines: RF, MLP, GCN, GAT (4 heads), GraphSAGE, DirGNN (Dir-SAGE, Ro
 
 - Primary metric: **PR-AUC** of the illicit class (threshold-free, suited to 0.2–2% positives). Also ROC-AUC and
   illicit F1 / precision / recall at a validation-tuned threshold.
-- Seeds: Elliptic 3 (CPU reference) + 5 (GPU replication); AMLworld 3 (GPU).
+- Seeds: Elliptic 3 (CPU reference) + 5 (GPU replication); AMLworld 5 (GPU; seeds 0–2 in S02, 3–4 in S03).
 - Significance: **edge-flip permutation test** for direction asymmetry (H0: each edge's direction is uninformative;
-  1000 permutations Elliptic, 200 AMLworld); **paired Poisson bootstrap** (1000 resamples of test accounts) of PR-AUC
-  differences between seed-averaged model scores (AMLworld).
+  1000 permutations Elliptic, 200 AMLworld). For AMLworld model comparisons, a **two-level paired bootstrap** (500
+  resamples) of PR-AUC differences between seed-averaged scores: it resamples seeds (training variance) and test
+  accounts (Poisson weights). The test-only bootstrap (1000 resamples) and per-seed paired differences are also reported.
+  **Primary inference uses the two-level interval.** Decision rule for the node gate, fixed before the S03 results:
+  beneficial only if the two-level 95% CI for NADir − Dir-Global excludes 0 under rule `any` and is not significantly
+  negative under `sender`.
 - Elliptic additionally: F1 before/after the dark-market shutdown (step 43). AMLworld additionally: recall per
   laundering pattern (8 types from `HI-Small_Patterns.txt`) at a budget equal to the number of illicit test accounts.
 
@@ -152,70 +160,81 @@ Test PR-AUC, mean over seeds (reference run / 5-seed replication):
 *Why (supported by §2.1):* sparse labelled neighbourhoods, illicit homophily drifting downward in the test period,
 and strong node features (Elliptic's AF already contains one-hop aggregates).
 
-### 2.4 RQ2/RQ3 on AMLworld: graph and direction help; node gate unproven
+### 2.4 RQ2/RQ3 on AMLworld: graph helps robustly; direction and node gate within noise
 
-[`results_aml/summary.md`, `results_aml/analysis.md`, Figures `results_aml/fig_aml_prauc`, `fig_aml_patterns`]
+[`results_aml/summary.md`, `results_aml/analysis.md`, Figures `results_aml/fig_aml_prauc`, `fig_aml_patterns`; 5 seeds]
 
-**Table A. Test PR-AUC, mean ± sd over 3 seeds (seed-averaged ensemble in brackets).**
+**Table A. Test PR-AUC, mean ± sd over 5 seeds (seed-averaged 5-seed ensemble in brackets).**
 
 | Model | Rule `any` | Rule `sender` |
 |---|---|---|
-| RF | 0.049 ± 0.000 (0.053) | 0.068 ± 0.006 (0.072) |
-| MLP | 0.055 ± 0.002 (0.057) | 0.170 ± 0.045 (0.142) |
-| GCN | 0.158 ± 0.007 (0.162) | 0.114 ± 0.012 (0.126) |
-| GAT | 0.142 ± 0.029 (0.173) | 0.106 ± 0.028 (0.141) |
-| SAGE | 0.168 ± 0.013 (0.173) | **0.192 ± 0.015** (0.215) |
-| DirGNN (α = 0.5) | 0.189 ± 0.018 (0.199) | 0.129 ± 0.052 (0.195) |
-| Undir-Global | 0.195 ± 0.015 (0.207) | 0.185 ± 0.036 (**0.222**) |
-| CAGNN-style | 0.185 ± 0.019 (0.189) | 0.146 ± 0.028 (0.165) |
-| Dir-Global | **0.202 ± 0.020** (0.215) | 0.134 ± 0.064 (0.185) |
-| **NADir** | 0.196 ± 0.043 (**0.218**) | 0.176 ± 0.025 (0.206) |
+| RF | 0.050 ± 0.002 (0.055) | 0.069 ± 0.006 (0.074) |
+| MLP | 0.052 ± 0.007 (0.055) | 0.149 ± 0.047 (0.185) |
+| GCN | 0.164 ± 0.009 (0.170) | 0.117 ± 0.011 (0.128) |
+| GAT | 0.139 ± 0.044 (0.177) | 0.114 ± 0.026 (0.151) |
+| SAGE | 0.177 ± 0.019 (0.188) | 0.170 ± 0.057 (**0.224**) |
+| DirGNN (α = 0.5) | 0.190 ± 0.018 (0.200) | 0.126 ± 0.057 (0.220) |
+| Undir-Global | **0.195 ± 0.013** (0.207) | **0.188 ± 0.026** (0.221) |
+| CAGNN-style | 0.188 ± 0.017 (0.199) | 0.142 ± 0.028 (0.144) |
+| Dir-Global | 0.187 ± 0.035 (0.205) | 0.157 ± 0.055 (0.201) |
+| **NADir** | 0.194 ± 0.032 (**0.217**) | 0.181 ± 0.019 (0.212) |
 
-NADir also has the best ROC-AUC under both rules (0.933 ± 0.002; 0.960 ± 0.005) and the best F1 at the validation
-threshold under `any` (0.271 ± 0.020). Base rates: 0.0039 (`any`), 0.0020 (`sender`).
+NADir also has the best ROC-AUC under both rules (0.933 ± 0.005; 0.961 ± 0.004) and the best F1 at the validation
+threshold under `any` (0.272 ± 0.020). Base rates: 0.0039 (`any`), 0.0020 (`sender`). Per-seed rankings among the
+graph models change from seed to seed; seed sds (0.01–0.06) are as large as the gaps between models.
 
-**Table B. Paired bootstrap of PR-AUC differences (seed-averaged scores, 95% CI).**
+**Table B. PR-AUC differences between seed-averaged scores.** Two-level 95% CI (seeds + test accounts) and number of
+seeds (of 5) where the same-seed difference is > 0. Bold = two-level CI excludes 0.
 
-| Contrast | What it isolates | Rule `any` | Rule `sender` |
+| Contrast | Isolates | Rule `any` | Rule `sender` |
 |---|---|---|---|
-| SAGE − MLP | graph vs no graph | **+0.117** [+0.098, +0.135] | **+0.074** [+0.045, +0.103] |
-| Dir-Global − Undir-Global | direction, global gate | +0.009 [−0.003, +0.019] | **−0.037** [−0.055, −0.019] |
-| DirGNN − SAGE | direction, SAGE family | **+0.025** [+0.013, +0.037] | **−0.020** [−0.040, −0.003] |
-| NADir − CAGNN-style | direction, node gate | **+0.028** [+0.015, +0.042] | **+0.041** [+0.015, +0.068] |
-| CAGNN-style − Undir-Global | node gate, undirected | **−0.017** [−0.027, −0.007] | **−0.057** [−0.083, −0.031] |
-| NADir − Dir-Global | node gate, directed | +0.002 [−0.007, +0.012] | **+0.022** [+0.008, +0.036] |
-| NADir − SAGE | proposed vs strong baseline | **+0.044** [+0.029, +0.060] | −0.009 [−0.031, +0.012] |
+| SAGE − MLP | graph vs no graph | **+0.132 [+0.099, +0.157]**, 5/5 | +0.039 [−0.029, +0.085], 3/5 |
+| NADir − MLP | proposed vs no graph | **+0.162 [+0.118, +0.196]**, 5/5 | +0.027 [−0.062, +0.087], 3/5 |
+| Dir-Global − Undir-Global | direction, global gate | −0.002 [−0.039, +0.020], 2/5 | −0.021 [−0.055, +0.010], 2/5 |
+| DirGNN − SAGE | direction, SAGE family | +0.012 [−0.007, +0.030], 4/5 | −0.004 [−0.070, +0.034], 1/5 |
+| NADir − CAGNN-style | direction, node gate | +0.018 [−0.017, +0.044], 2/5 | **+0.068 [+0.007, +0.107]**, 5/5 |
+| CAGNN-style − Undir-Global | node gate, undirected | −0.008 [−0.031, +0.016], 1/5 | **−0.077 [−0.113, −0.013]**, 1/5 |
+| NADir − Dir-Global | node gate, directed | +0.012 [−0.033, +0.065], 2/5 | +0.011 [−0.030, +0.039], 3/5 |
+| NADir − SAGE | proposed vs strong baseline | +0.030 [−0.003, +0.060], 3/5 (P(Δ≤0) = 0.05) | −0.012 [−0.045, +0.023], 2/5 |
 
-Bold = 95% CI excludes 0.
+The test-only bootstrap (`analysis.md`) is narrower and would call several of these significant (e.g. NADir − Dir-Global
+under `any`: [+0.003, +0.022]). It ignores training variance, so it is not used for inference.
 
-**Table C. Recall by laundering pattern, rule `any`, top-1,397 budget.** Covers the 55% of illicit test accounts
-listed in the patterns file.
+**Table C. Recall by laundering pattern, rule `any`, top-1,397 budget, 5-seed ensemble.** Covers the 55% of illicit
+test accounts listed in the patterns file. No confidence intervals; treat as descriptive.
 
 | Pattern (n accounts) | MLP | SAGE | Dir-Global | NADir |
 |---|---|---|---|---|
-| Fan-out (98) | 0.12 | 0.60 | 0.71 | **0.85** |
-| Random (74) | 0.32 | 0.50 | 0.61 | **0.70** |
-| Gather-scatter (174) | 0.14 | 0.44 | 0.51 | **0.57** |
-| Scatter-gather (137) | 0.11 | 0.42 | 0.50 | **0.52** |
-| Cycle (91) | 0.18 | 0.33 | 0.49 | **0.52** |
-| Bipartite (107) | 0.13 | 0.26 | 0.30 | **0.37** |
-| Fan-in (93) | 0.14 | 0.24 | 0.28 | **0.33** |
-| Stack (168) | 0.11 | 0.21 | 0.25 | **0.32** |
+| Fan-out (98) | 0.09 | 0.65 | 0.71 | **0.85** |
+| Random (74) | 0.28 | 0.51 | 0.59 | **0.74** |
+| Gather-scatter (174) | 0.14 | 0.41 | 0.51 | **0.57** |
+| Cycle (91) | 0.16 | 0.33 | 0.47 | **0.55** |
+| Scatter-gather (137) | 0.10 | 0.42 | 0.49 | **0.52** |
+| Bipartite (107) | 0.13 | 0.26 | 0.29 | **0.39** |
+| Fan-in (93) | 0.14 | 0.23 | 0.26 | **0.34** |
+| Stack (168) | 0.10 | 0.21 | 0.24 | **0.34** |
 
-**Gate behaviour (NADir, last layer, test accounts):**
-- Rule `any`: illicit accounts weight in-neighbours more than licit ones (gate_in 0.37 vs 0.18).
-- Rule `sender`: illicit senders weight out-neighbours more (gate_out 0.40 vs 0.21).
-- The undirected node gate under `sender` collapses to self (gate_self ≈ 0.97), i.e. it ignores the graph.
+Under `sender`, no model leads on every pattern (`analysis.md`).
 
-**Reading:**
-1. On AMLworld the graph is essential: +0.07 to +0.12 PR-AUC over the MLP, roughly ×3 under `any`.
-2. **Direction helps when labels include both ends of laundering flows (`any`)**: significant in 2 of 3 matched
-   contrasts, never significantly negative, and NADir leads on every pattern. Under `sender`, direction helps only
-   together with the node gate and hurts the global-gate models.
-3. **The node gate is not the source of the gains.** NADir ≈ Dir-Global under `any`; the undirected node gate is
-   significantly worse than a global gate under both rules. NADir − Dir-Global is positive only under `sender`.
-4. The gates are interpretable and align with the label semantics and with §2.2 (in-neighbours for `any`, out-neighbours
-   for senders).
+**Gate behaviour (NADir, mean over 5 seeds, test accounts; weights self / in / out):**
+- Rule `any`, layer 2: illicit 0.37 / 0.31 / 0.32 vs licit 0.46 / 0.18 / 0.36. Illicit accounts draw more on
+  in-neighbours (0.31 vs 0.18), in line with the Stage 2 finding h_in > h_out.
+- Rule `sender`, layer 1: illicit 0.47 / 0.13 / 0.40 vs licit 0.38 / 0.41 / 0.21. Illicit senders draw more on
+  out-neighbours (0.40 vs 0.21), consistent with fan-out/scatter behaviour. (S02 quoted layer 1 for `sender` and layer 2
+  for `any` without saying so; both layers are now named.)
+- The undirected node gate (CAGNN-style) under `sender` collapses to self (gate_self ≈ 0.97), ignoring the graph. That is
+  why it is significantly worse than Undir-Global there and why NADir − CAGNN-style is significant under `sender`.
+
+**Reading (revised in S03):**
+1. **Graph structure matters on AMLworld (`any`)**: +0.13 PR-AUC over the MLP, robust to seeds and test sampling
+   (5/5 seeds). Under `sender` the gain is not significant once the MLP's high seed variance is included.
+2. **Direction:** no matched directed-vs-undirected contrast is significant at the two-level CI under either rule.
+   DirGNN − SAGE (`any`) is positive in 4 of 5 seeds but its CI includes 0. The S02 claim that direction helps
+   significantly is **withdrawn**: it rested on 3 seeds and a test-only interval.
+3. **Node gate:** by the pre-registered rule, **not shown beneficial**. NADir − Dir-Global CIs include 0 under both
+   rules. The only significant node-gate effects concern the undirected gate's collapse under `sender`.
+4. NADir is the best point estimate under `any` and the top model on every laundering pattern there, with
+   interpretable, class-differentiated gates. These are descriptive advantages, not established superiority.
 
 ### 2.5 Cross-dataset synthesis
 
@@ -223,10 +242,10 @@ listed in the patterns file.
 |---|---|---|
 | Illicit h_in > h_out | Yes, large (0.66 vs 0.52) | Yes, small (≤ 0.14 vs ≤ 0.05; non-laundering edges) |
 | Adjusted homophily | 0.52 | ≈ 0 |
-| Graph over features | No | Yes (×3 under `any`) |
-| Direction over undirected | No | Yes under `any` (2/3 contrasts); mixed under `sender` |
-| Node gate over global gate | No | No under `any`; small gain under `sender` |
-| Best model | RF (AF) / MLP, GAT (LF) | NADir / Dir-Global (`any`); Undir-Global, SAGE (`sender`) |
+| Graph over features | No | Yes under `any` (×3.4, robust); not significant under `sender` |
+| Direction over undirected | No | Not significant (positive tendencies under `any`) |
+| Node gate over global gate | No | Not significant |
+| Best point estimate | RF (AF) / MLP, GAT (LF) | NADir (`any`); SAGE, Undir-Global (`sender`) |
 
 ---
 
@@ -237,26 +256,33 @@ listed in the patterns file.
   than outgoing ones (§2.1, §2.2).
 - C2. Raw edge homophily overstates homophily in AML graphs; adjusted homophily should be reported (0.954 → 0.516 on
   Elliptic; ≈ 0 on AMLworld).
-- C3. Whether graph models help depends on where the signal lies: not on Elliptic, strongly on AMLworld (§2.3, §2.4).
-- C4. On AMLworld (`any`), directional aggregation improves detection over matched undirected models, and NADir is the
-  most sensitive model across all eight laundering typologies (§2.4, Tables B, C).
-- C5. NADir's gates are class-differentiated and align with the direction analysis (§2.3, §2.4).
+- C3. Whether graph models help depends on where the signal lies: not on Elliptic; strongly and robustly on AMLworld
+  under rule `any` (§2.3, §2.4, Table B).
+- C4. On AMLworld (`any`), NADir has the best point estimate, the best ROC-AUC and the highest recall on all eight
+  laundering typologies (descriptive; Tables A, C).
+- C5. NADir's gates are class-differentiated and align with the direction analysis and with the label semantics (§2.4).
+- C6. An undirected node-adaptive gate can collapse to ignoring the graph (CAGNN-style under `sender`), and giving
+  the gate separate in/out channels avoids this (NADir − CAGNN-style, `sender`, two-level CI > 0).
 
 **Not supported (must not be claimed):**
-- N1. That NADir outperforms baselines in general: it does not on Elliptic, nor under AMLworld `sender`.
-- N2. That node-adaptive gating is the source of the improvement: NADir ≈ Dir-Global under `any`.
-- N3. Comparability with Multi-GNN or other transaction-level AMLworld results: different task (accounts, not
+- N1. That NADir outperforms baselines in general or significantly: it does not on Elliptic, and on AMLworld its margins
+  over the strongest graph baselines are within training variance.
+- N2. That node-adaptive gating improves on a global directional gate (pre-registered test: CI includes 0 under both rules).
+- N3. That directional aggregation significantly improves detection on these datasets (withdrawn in S03).
+- N4. Comparability with Multi-GNN or other transaction-level AMLworld results: different task (accounts, not
   transactions) and features (node aggregates, not edge features).
 
-**Open (needs more evidence before the final thesis):**
-- O1. Node gate vs global gate with 5+ seeds and modest tuning on AMLworld (NADir per-seed sd 0.043).
-- O2. Why direction hurts global-gate models under `sender`, and which label rule should be primary.
-- O3. Whether findings hold on LI-Small (low illicit ratio).
+**Open (could still change the picture):**
+- O1. Whether modest tuning (learning rate, hidden size, epochs; NADir hit the 200-epoch cap in 2 of 5 `any` seeds)
+  separates the graph models.
+- O2. Which label rule should be primary, and why the MLP is so seed-unstable under `sender`.
+- O3. Whether findings hold on LI-Small (low illicit ratio) and with edge features.
 
 ## 4. Threats to validity / limitations (for the limitations section)
 
-- **Statistical power:** 3 seeds on AMLworld; the bootstrap covers test-set sampling, not training variance;
-  seed-averaged scores are 3-model ensembles.
+- **Statistical power:** 5 seeds on AMLworld. With per-seed sds of 0.01–0.06 PR-AUC, differences between graph models
+  below ~0.03 cannot be resolved. Seed-averaged scores are 5-model ensembles; the two-level bootstrap treats the 5 seeds
+  as the population of training runs.
 - **No hyperparameter tuning:** shared defaults favour no model in particular but may under-serve all of them; DirGNN α fixed at 0.5.
 - **Non-determinism:** CPU results depend on thread count (Elliptic AF); GPU scatter is non-deterministic. CPU S01 runs are the Elliptic reference.
 - **Label construction (AMLworld):** account labels are derived from transaction flags, which induces mechanical
@@ -264,7 +290,9 @@ listed in the patterns file.
 - **Synthetic data:** AMLworld is simulated; its typologies (fan-out etc.) may be more regular than real laundering.
 - **Elliptic labels:** 77% unknown; label assignment practice could contribute to the observed asymmetry.
 - **Feature design (AMLworld):** 31 hand-built aggregates; richer edge features could change the ranking.
-- **Computational cost:** NADir is 3–5× slower than global-gate variants (319 s vs 87 s per run on a T600).
+- **Computational cost:** NADir is 3–5× slower than global-gate variants (≈ 300 s vs ≈ 75 s per run on a T600, rule `any`).
+- **Epoch cap:** NADir reached the 200-epoch limit in 2 of 5 seeds under `any`; it may be under-trained relative to
+  faster-converging models.
 
 ## 5. Figures and tables available
 

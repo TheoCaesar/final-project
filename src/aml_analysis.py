@@ -26,13 +26,18 @@ CONTRASTS = [("Dir-Global", "Undir-Global", "direction, global gate"),
              ("SAGE", "MLP", "graph vs no graph")]
 
 
-def seed_avg(res, rule):
-    P = {}
+def seed_probs(res, rule):
+    """model -> {seed: test probabilities}"""
+    Q = {}
     for k in SHORT:
-        fs = sorted(glob.glob(os.path.join(res, f"probs_{rule}_{k}_s*.npy")))
-        if fs:
-            P[k] = np.mean([np.load(f) for f in fs], 0)
-    return P
+        for f in sorted(glob.glob(os.path.join(res, f"probs_{rule}_{k}_s*.npy"))):
+            sd = int(re.search(r"_s(\d+)\.npy$", f).group(1))
+            Q.setdefault(k, {})[sd] = np.load(f)
+    return Q
+
+
+def seed_avg(res, rule):
+    return {k: np.mean(list(v.values()), 0) for k, v in seed_probs(res, rule).items()}
 
 
 def _wap(order, y, w):
@@ -56,9 +61,34 @@ def boot_diff(y, pa, pb, B=1000, seed=0):
             "p_le_0": float((d <= 0).mean())}
 
 
+def boot_diff2(y, Qa, Qb, B=500, seed=0):
+    """Two-level paired bootstrap of the PR-AUC difference between seed-averaged scores:
+    resample seeds (shared seed indices for both models) and test accounts (Poisson weights).
+    Captures training (seed) variance as well as test-set sampling."""
+    rng = np.random.default_rng(seed)
+    seeds = sorted(set(Qa) & set(Qb))
+    A = np.stack([Qa[s_] for s_ in seeds]); Bm = np.stack([Qb[s_] for s_ in seeds])
+    yf = y.astype(float); d = np.empty(B)
+    for b in range(B):
+        idx = rng.integers(0, len(seeds), len(seeds))
+        pa, pb = A[idx].mean(0), Bm[idx].mean(0)
+        w = rng.poisson(1.0, len(y)).astype(float)
+        d[b] = _wap(np.argsort(-pa, kind="stable"), yf, w) - _wap(np.argsort(-pb, kind="stable"), yf, w)
+    return {"ci_lo": float(np.percentile(d, 2.5)), "ci_hi": float(np.percentile(d, 97.5)),
+            "p_le_0": float((d <= 0).mean()), "n_seeds": len(seeds)}
+
+
+def per_seed(y, Qa, Qb):
+    """Per-seed PR-AUC difference (same seed index); a weak paired check."""
+    seeds = sorted(set(Qa) & set(Qb))
+    d = np.array([ap(y, Qa[s_]) - ap(y, Qb[s_]) for s_ in seeds])
+    return {"mean": float(d.mean()), "sd": float(d.std(ddof=1)) if len(d) > 1 else 0.0,
+            "n_pos": int((d > 0).sum()), "n": len(d)}
+
+
 def parse_patterns(path):
     rows, cur = [], None
-    for line in open(path):
+    for line in open(path, encoding="utf-8"):
         line = line.strip()
         if line.startswith("BEGIN LAUNDERING ATTEMPT"):
             cur = re.sub(r"^BEGIN LAUNDERING ATTEMPT - ", "", line).split(":")[0].strip()
@@ -101,24 +131,38 @@ def pattern_recall(raw, rule, P, y, gid):
 def main():
     ap_ = argparse.ArgumentParser(); ap_.add_argument("--raw", default="data/amlworld")
     ap_.add_argument("--res", default="results_aml"); ap_.add_argument("--B", type=int, default=1000)
+    ap_.add_argument("--B2", type=int, default=500, help="two-level bootstrap resamples")
     a = ap_.parse_args()
     R, L = {}, ["# AMLworld HI-Small — analysis of seed-averaged predictions\n",
-                "Scores below average each model's test probabilities over its 3 seeds, then score once (a 3-seed ensemble),",
+                "Scores below average each model's test probabilities over its seeds, then score once (a seed ensemble),",
                 "so they are slightly higher than the per-seed means in summary.md. Bootstrap: 1000 paired Poisson-weighted resamples of test accounts.\n"]
     for rule in ["any", "sender"]:
         S = load_amlworld(a.raw, rule, cache=f"data/processed/amlworld_{rule}.pt")
         y = S["test"].y.numpy(); gid = S["test"].gid.numpy()
-        P = seed_avg(a.res, rule)
+        Q = seed_probs(a.res, rule)
+        P = {k: np.mean(list(v.values()), 0) for k, v in Q.items()}
+        ns = min(len(v) for v in Q.values())
         sc = {m: {"pr_auc": float(ap(y, p)), "roc_auc": float(auc(y, p))} for m, p in P.items()}
-        ct = {f"{x} − {b} ({lab})": boot_diff(y, P[x], P[b], a.B) for x, b, lab in CONTRASTS}
+        ct = {}
+        for x, b, lab in CONTRASTS:
+            c = boot_diff(y, P[x], P[b], a.B)
+            c["two_level"] = boot_diff2(y, Q[x], Q[b], a.B2)
+            c["per_seed"] = per_seed(y, Q[x], Q[b])
+            ct[f"{x} − {b} ({lab})"] = c
+            print(rule, x, "vs", b, "done", flush=True)
         pr, cnt, cov, k = pattern_recall(a.raw, rule, P, y, gid)
         R[rule] = {"scores": sc, "contrasts": ct, "pattern_recall_topk": pr, "pattern_counts": cnt,
                    "illicit_covered_by_patterns": cov, "k": k}
         L += [f"\n## Rule `{rule}` (test illicit = {int(y.sum()):,} of {len(y):,})\n",
               "| model | PR-AUC (seed-avg) | ROC-AUC |", "|---|---|---|"]
         L += [f"| {SHORT[m]} | {v['pr_auc']:.3f} | {v['roc_auc']:.3f} |" for m, v in sc.items()]
-        L += ["\n**Paired bootstrap, PR-AUC difference (95% CI)**\n", "| contrast | Δ PR-AUC | 95% CI | share of resamples ≤ 0 |", "|---|---|---|---|"]
-        L += [f"| {c} | {v['diff']:+.3f} | [{v['ci_lo']:+.3f}, {v['ci_hi']:+.3f}] | {v['p_le_0']:.3f} |" for c, v in ct.items()]
+        L += [f"\n**Paired PR-AUC differences ({ns} seeds per model)**. Test-only CI resamples test accounts; two-level CI also "
+              "resamples seeds (training variance). Per-seed: mean ± sd of the same-seed difference, and the number of seeds where it is > 0.\n",
+              "| contrast | Δ PR-AUC (seed-avg) | 95% CI test-only | 95% CI two-level | P(Δ ≤ 0) two-level | per-seed Δ | seeds > 0 |",
+              "|---|---|---|---|---|---|---|"]
+        L += [f"| {c} | {v['diff']:+.3f} | [{v['ci_lo']:+.3f}, {v['ci_hi']:+.3f}] | "
+              f"[{v['two_level']['ci_lo']:+.3f}, {v['two_level']['ci_hi']:+.3f}] | {v['two_level']['p_le_0']:.3f} | "
+              f"{v['per_seed']['mean']:+.3f} ± {v['per_seed']['sd']:.3f} | {v['per_seed']['n_pos']}/{v['per_seed']['n']} |" for c, v in ct.items()]
         pats = sorted(cnt, key=lambda z: -cnt[z])
         show = [m for m in ["MLP", "SAGE", "Undir-Global", "Dir-Global", "CAGNN-style", "NADir"] if m in pr]
         L += [f"\n**Recall by laundering pattern at a top-{k} budget** (accounts flagged = number of illicit test accounts; "
@@ -127,10 +171,12 @@ def main():
         for pt in pats:
             L.append(f"| {pt} | {cnt[pt]} | " + " | ".join(f"{pr[m].get(pt, float('nan')):.2f}" for m in show) + " |")
     os.makedirs(a.res, exist_ok=True)
-    json.dump(R, open(os.path.join(a.res, "analysis.json"), "w"), indent=2)
-    open(os.path.join(a.res, "analysis.md"), "w").write("\n".join(L) + "\n")
+    json.dump(R, open(os.path.join(a.res, "analysis.json"), "w", encoding="utf-8"), indent=2)
+    open(os.path.join(a.res, "analysis.md"), "w", encoding="utf-8").write("\n".join(L) + "\n")
     print("\n".join(L))
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to cp1252
     main()

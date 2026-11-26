@@ -18,7 +18,7 @@ def save(fig, out, name):
 
 
 def fig_homophily(out):
-    R = json.load(open(os.path.join(out, "homophily.json")))
+    R = json.load(open(os.path.join(out, "homophily.json"), encoding="utf-8"))
     groups = [("All steps", R["per_class"]), ("Steps 1–34", R["per_class_steps_1_34"]), ("Steps 35–49", R["per_class_steps_35_49"])]
     fig, ax = plt.subplots(figsize=(6.2, 3.4))
     w = 0.36
@@ -69,7 +69,7 @@ def fig_aml(res):
     ax.set_title("AMLworld HI-Small: model comparison (test 9–10 Sep)", fontsize=10, color=INK, loc="left", pad=40)
     save(fig, res, "fig_aml_prauc")
 
-    A = json.load(open(os.path.join(res, "analysis.json")))["any"]
+    A = json.load(open(os.path.join(res, "analysis.json"), encoding="utf-8"))["any"]
     pr, cnt = A["pattern_recall_topk"], A["pattern_counts"]
     pats = sorted(cnt, key=lambda z: -pr["NADir"].get(z, 0))[::-1]
     show = [("MLP", "MLP (no graph)", INK2), ("SAGE", "SAGE (undirected)", BLUE), ("Dir-Global", "Dir-Global", GREEN),

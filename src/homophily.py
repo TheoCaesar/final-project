@@ -111,9 +111,9 @@ def run(data, out_dir, perms=1000):
         m = (t[src] >= lo) & (t[src] <= hi)
         R[f"per_class_{name}"] = class_summary(src[m], dst[m], np.where((t >= lo) & (t <= hi), y, -1), n)
     os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "homophily.json"), "w") as f:
+    with open(os.path.join(out_dir, "homophily.json"), "w", encoding="utf-8") as f:
         json.dump(R, f, indent=2)
-    with open(os.path.join(out_dir, "homophily.md"), "w") as f:
+    with open(os.path.join(out_dir, "homophily.md"), "w", encoding="utf-8") as f:
         f.write(to_md(R))
     return R
 
@@ -154,6 +154,8 @@ def to_md(R):
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to cp1252
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw", required=True); ap.add_argument("--cache", default="data/processed/elliptic.pt")
     ap.add_argument("--out", default="results"); ap.add_argument("--perms", type=int, default=1000)

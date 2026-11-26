@@ -15,7 +15,8 @@ Detailed, timestamped reasoning for every step lives in [`REPRO_LOG.md`](REPRO_L
 | Session | Date (UTC) | Focus | Commit(s) |
 |---|---|---|---|
 | S01 | 2026-11-25 | Pipeline, direction analysis, baselines + NADir on Elliptic | `e0542e3`, `3e37f4f` (untagged) |
-| S02 | 2026-11-25 | AMLworld account classification, GPU setup, Elliptic 5-seed replication | `b3843b9` (untagged) |
+| S02 | 2026-11-25 | AMLworld account classification, GPU setup, Elliptic 5-seed replication | `38aa079` (untagged; amended from `b3843b9`) |
+| S03 | 2026-11-26 | 5-seed AMLworld, two-level bootstrap, node-gate test (negative), findings revised | _fill after commit_ |
 
 ---
 
@@ -101,4 +102,39 @@ Not committed: `data/amlworld/` (raw data and `_cache/` transfer parts), `result
 **Environment:** Windows 11, i7-12700H, 32 GB, NVIDIA T600 Laptop 4 GB (driver 596.52), Python 3.14.7, torch 2.15.0+cu132.
 Analysis scripts run in the cloud workspace (Linux, Python 3.13.18, CPU).
 
-**Commit:** `b3843b9` (session 2). Subject lacks the `[S02]` tag.
+**Commit:** `38aa079` (session 2, amended; the pre-amend hash `b3843b9` no longer exists on the branch). Subject lacks the `[S02]` tag.
+
+---
+
+## S03 — 2026-11-25 22:58 – 2026-11-26 07:20 UTC
+
+**Goal:** Settle whether NADir's node-adaptive gate beats a global directional gate (CONTEXT §6, S02 items 1–2).
+
+**Done**
+- Pre-registered a decision rule before new results (REPRO_LOG 23:00 entry).
+- Extended `src/aml_analysis.py` with a two-level paired bootstrap (seeds + test accounts) and per-seed paired differences.
+- User ran seeds 3–4 for all 10 models × 2 rules on GPU, giving 5 seeds per model (100 AMLworld runs).
+- Result: graph vs no graph robust under `any` (+0.13 PR-AUC, 5/5 seeds); **no direction or node-gate contrast is
+  significant** with training variance included; node gate not beneficial by the pre-registered rule. S02's
+  "direction helps significantly" withdrawn. NADir remains best point estimate and top on all 8 patterns (`any`).
+- Fixed Windows issues: UTF-8 for all written/printed text (cp1252 crash); `matplotlib==3.11.2` added to requirements.
+- Corrected the S02 commit hash after the user's amend (`38aa079`).
+- Revised `docs/FINDINGS.md` (summary, §1.5, §2.4, §2.5, claims register, limitations) and `docs/CONTEXT.md`.
+
+**Files changed**
+`src/aml_analysis.py` (two-level bootstrap, UTF-8); `src/{aml_homophily,homophily,summarize,figures}.py` (UTF-8 only);
+`requirements.txt` (+matplotlib); `results_aml/{runs.csv,gates.csv,analysis.md,analysis.json,summary.md}` (5 seeds);
+`results_aml/fig_aml_*` (to regenerate); `docs/{REPRO_LOG,FINDINGS,CONTEXT,SESSIONS}.md`.
+
+**Decisions**
+- Primary inference for model comparisons = two-level bootstrap CI; test-only CI reported for transparency only.
+- Node gate judged not beneficial (pre-registered rule).
+- Contribution reframed toward analysis + controlled ablation + interpretable gate (CONTEXT §6.1), pending agreement.
+
+**Open / next session**
+- Agree on the thesis framing; decide whether to run a pre-registered tuning sweep; justify the primary label rule.
+- Start writing the methods and results chapters from FINDINGS.md.
+
+**Environment:** same as S02 (Windows, T600, torch 2.15.0+cu132; analysis on the user's CPU).
+
+**Commit:** _fill after commit_

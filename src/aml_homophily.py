@@ -48,8 +48,8 @@ def run(raw, out, perms):
                                     "non_laundering_edges": stats(src[~lm], dst[~lm], y, n, perms)}
             print(rule, split, "done", flush=True)
     os.makedirs(out, exist_ok=True)
-    json.dump(R, open(os.path.join(out, "homophily.json"), "w"), indent=2)
-    open(os.path.join(out, "homophily.md"), "w").write(to_md(R))
+    json.dump(R, open(os.path.join(out, "homophily.json"), "w", encoding="utf-8"), indent=2)
+    open(os.path.join(out, "homophily.md"), "w", encoding="utf-8").write(to_md(R))
     return R
 
 
@@ -76,6 +76,8 @@ def to_md(R):
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to cp1252
     ap = argparse.ArgumentParser(); ap.add_argument("--raw", default="data/amlworld")
     ap.add_argument("--out", default="results_aml"); ap.add_argument("--perms", type=int, default=200)
-    a = ap.parse_args(); run(a.raw, a.out, a.perms); print(open(os.path.join(a.out, "homophily.md")).read())
+    a = ap.parse_args(); run(a.raw, a.out, a.perms); print(open(os.path.join(a.out, "homophily.md"), encoding="utf-8").read())
