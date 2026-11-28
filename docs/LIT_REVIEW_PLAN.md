@@ -45,8 +45,8 @@ Project's files, not re-checked here; ? = to find. Read every ✔/○ paper you 
   neighbourhoods; MLPs can beat GNNs under heterophily. **Directly relevant to your Elliptic result.**
 - ✔ Zheng, X., Wang, Y., Liu, Y., Li, M., Zhang, M., Jin, D., Yu, P. S., & Pan, S. *Graph Neural Networks for Graphs
   with Heterophily: A Survey.* arXiv:2202.07082 (v4, 2026). Taxonomy; links heterophily to fraud/anomaly detection.
-- ✔ *A Survey on Learning from Graphs with Heterophily: Recent Advances and Future Directions.* Front. Comput. Sci.;
-  arXiv:2401.09769. Metrics, benchmarks, taxonomy. (Authors not yet confirmed: take them from the paper.)
+- ✔ Gong, C.-H., Cheng, Y., Yu, J.-X., Xu, C., Shan, C.-H., Luo, S.-Q., & Li, X. (2025). *A survey on learning from graphs
+  with heterophily: recent advances and future directions.* Front. Comput. Sci., doi 10.1007/s11704-025-41059-z. (In docs/papers.)
 - ○ Lim et al. (2021); Ma et al. (2022); Platonov et al. (2023) (adjusted homophily); Chen et al. (2024) (CAGNN);
   Chen et al. (2022); Xiao et al. (2023).
 - ? GPR-GNN (Chien et al., ICLR 2021) and FAGCN (Bo et al., AAAI 2021): standard baselines examiners expect named.
@@ -77,6 +77,11 @@ Project's files, not re-checked here; ? = to find. Read every ✔/○ paper you 
 ### Evaluation practice
 - ? Temporal leakage in graph benchmarks; PR-AUC under imbalance (e.g. Saito & Rehmsmeier, 2015); seed variance and
   significance in ML comparisons.
+
+## 2.2b The user's own papers
+
+39 PDFs in `docs/papers/`, catalogued with priorities and section mapping in `docs/papers/CATALOG.md` (13 core, 15 useful,
+11 peripheral), plus a list of papers still to download.
 
 ## 2.3 Consequence for the thesis's novelty claim
 

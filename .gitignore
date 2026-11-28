@@ -5,3 +5,5 @@ __pycache__/
 .venv/
 results_aml_smoke/
 results_aml/probs_*.npy
+docs/papers/*.pdf
+defence/archive/

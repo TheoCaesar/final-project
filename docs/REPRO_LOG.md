@@ -522,3 +522,99 @@ Command (user, Windows): `python src/aml_analysis.py --res results_aml` (two-lev
   models and gates, data handling, training and evaluation, project workflow). Listed in `docs/CONTEXT.md` repo map.
 - Pending from the user: AML papers to upload (for `docs/LIT_REVIEW_PLAN.md`); a real-world anonymised dataset found via a
   paper, to be assessed after the defence (directed edges, laundering labels, timestamps, licence).
+
+## 2026-11-26 14:55 UTC — Candidate dataset assessed and rejected
+
+- Candidate: github.com/Ermiyas21/Real-Time-Suspicious-Detection-Framework-for-financial-data (`dataset/data_v2.csv`;
+  pulled from a payments company's production database, anonymised with hashed account numbers and Faker names).
+- Profile: 75,443 individual withdrawals, 2023-06-15 to 2023-09-14 (dates only); labels "reviewed" (16,095) and "reported"
+  (1,396, 1.9%).
+- **Rejected:** (1) not a payment network: 93.6% of rows have the same name as sender and recipient (withdrawals to own
+  account), and senders carry no account ID, so there are no meaningful in/out neighbourhoods; (2) labels are internal
+  review/report flags, not confirmed laundering; (3) no licence in the repository, so no reuse permission;
+  (4) ethics concern: real customer data from a production system.
+- Use in thesis at most as an illustration that public, real, networked AML data is scarce (limitations / future work).
+  Datasets stay Elliptic (real) + AMLworld HI-Small (synthetic).
+
+## 2026-11-26 16:45 UTC — Literature: user's papers catalogued
+
+- The user added 39 PDFs to `docs/papers/`. Title pages and abstracts were extracted (pdftotext, first 2 pages) and
+  catalogued in `docs/papers/CATALOG.md`: citation, chapter-2 section, priority (13 core, 15 useful, 11 peripheral), plus
+  the papers still missing (NDDGNN, DHGNN, Weber, Altman, Egressy, Platonov, H2GCN, Deprez, MagNet, Elliptic++).
+- Confirmed the authors of the heterophily survey (Gong et al., 2025, Front. Comput. Sci.) and corrected `LIT_REVIEW_PLAN.md`.
+- Gap noted: the uploads have little on directed GNNs; add the closest prior work explicitly.
+
+## 2026-11-26 16:55 UTC — Abstract draft 2
+
+- Redrafted the abstract using the expanded literature: novelty framed as the first AML-specific test of directional and
+  node-adaptive aggregation (mechanism prior art: Dir-GNN, NDDGNN, DHGNN); context from SEC-GFD (fraud heterophily) and
+  SynthAML / Jensen & Iosifidis (data scarcity). Saved as `docs/FINDINGS.md` §0b, about 300 words; cut list given in chat.
+
+## 2026-11-26 17:00 UTC — Abstract draft 3
+
+- On the user's feedback (no model results, no future work, "2×2 ablation" jargon), redrafted: the ablation is described in
+  plain words; model results are given as numbers (NADir PR-AUC 0.217, ROC-AUC 0.936, top recall on all 8 typologies,
+  fan-out 0.85 vs 0.65) with the non-significance stated; an explicit future-work sentence is added. Replaces draft 2 in
+  FINDINGS §0b, with a number-source line so every figure is traceable.
+- 17:05 check of draft 3's numbers: "graph models more than tripled" → "the best graph models" (GAT is ×2.7);
+  "NADir achieved the highest PR-AUC" → "combining its five runs, …" (per-seed mean Undir-Global 0.195 ≥ NADir 0.194).
+  Both corrected in FINDINGS §0b.
+
+## 2026-11-26 — S04: Final viva deck on the University of Ghana template
+- Input: `defence/thesis defense slide template.pptx` (department template, 4:3, 12 slides).
+- Duplicated the Results slide (pptx skill `add_slide.py`), giving 13 slides; filled every slide with python-pptx (script kept in the cloud workspace as `fill.py`). All template guidance text was replaced. Branding, layouts and footers are unchanged.
+- Added: `fig_direction_homophily.png` on Results 1, a PR-AUC table on Results 2, a related-work comparison table, the NAMix block diagram with the 2×2 ablation, and speaker notes on every slide.
+- Title slide: widened the template's white cover rectangle so it fully hides the logo's "College of …" line.
+- Validated with `validate.py --original` (passed) and rendered via LibreOffice for visual QA.
+- Output: `defence/Heterophily_AML_Final_Viva_UG.pptx`. All numbers are taken from FINDINGS.md §2; nothing new was computed.
+- 2026-11-26 19:30 — Changed the title slide to the title registered for the defence: "Direction-Dependent Heterophily in AML Graphs". Moved the template's cover rectangle up so it fully covers the logo's "College of …" line. Saved as `defence/Heterophily_AML_Final_Viva_UG_v2.pptx` because the original was open in PowerPoint.
+- 2026-11-27 04:40 — v3 of the deck (`defence/Heterophily_AML_Final_Viva_UG_v3.pptx`, 15 slides):
+  - Split the results into Results 2 (AMLworld vs baselines, `any` rule) and Results 3 (Elliptic LF vs baselines). Each has PR-AUC / ROC-AUC / F1@val for all 10 models; AMLworld numbers from `results_aml/summary.md`, Elliptic from `results_gpu5/summary.md`.
+  - Added a backup slide with the Elliptic AF table.
+  - Reworded RQ3 to "What do the learned in/out weights reveal about account roles?".
+  - Gate figures are now attributed correctly:
+    - AMLworld `any`, layer 1: illicit in-gate 0.31 vs licit 0.18.
+    - AMLworld `sender`, layer 0: illicit out-gate 0.40 vs licit 0.21.
+    - Elliptic LF, layer 0: illicit self-gate 0.54 vs licit 0.31. Elliptic illicit nodes do NOT up-weight incoming neighbours.
+- 2026-11-27 05:30 — v4 of the deck (`defence/Heterophily_AML_Final_Viva_UG_v4.pptx`, 16 slides).
+  - The old model-design slide is replaced by two slides:
+    - "System Architecture and Data Pipeline": five modules mapped to `src/` files, the RQ each answers, and a reproducibility layer.
+    - "NADir Layer: Components and Cost": a native-shape layer diagram plus a complexity table.
+  - Complexity, from `src/models.py`:
+    - Per layer: O(n·d² + m·d), with 3 transforms + gate MLP (3d+2 → d → 3) at O(n·d²) and in/out mean aggregation at O(m·d).
+    - Training: O(E·[n·f·d + L(n·d² + m·d)]).
+    - Memory: O(m + L·n·d).
+    - The in + out passes use 2m edges, the same as an undirected GNN.
+    - Observed runtime on AMLworld `any`: NADir 315 s vs SAGE 46 s per run (`results_aml/summary.md`, secs column).
+  - Narrative guide updated: `defence/Viva_Narrative_Guide_v2.docx`.
+- 2026-11-27 06:40 — Added an RQ1 figure for AMLworld.
+  - Script: `python src/fig_aml_direction.py results_aml`, which reads `results_aml/homophily.json` and writes `results_aml/fig_aml_direction.{png,pdf}`.
+  - The figure shows illicit h_in vs h_out on non-laundering edges for 2 rules × 3 windows: in 0.075–0.141 vs out 0.001–0.048, all flip-test p < 0.005.
+  - Deck v5 (`defence/Heterophily_AML_Final_Viva_UG_v5.pptx`) shows the Elliptic and AMLworld figures side by side on Results 1.
+  - Guide updated: `defence/Viva_Narrative_Guide_v3.docx`.
+- 2026-11-27 07:35 — RQ2 contrast figure.
+  - Script: `python src/fig_rq2_contrasts.py`. It writes `results_aml/fig_rq2_contrasts.{png,pdf}` and `results_gpu5/contrasts_elliptic.json`.
+  - Six 2×2 contrasts × three panels:
+    - AMLworld any/sender: two-level bootstrap intervals from `analysis.json`.
+    - Elliptic LF: paired t-interval over 5 seeds (df = 4, t = 2.776). Only per-seed scores exist, so this interval is seed-level only.
+  - Elliptic results (new; previously not computed). No contrast excludes 0:
+    - SAGE−MLP −0.001
+    - Dir−Undir global −0.028
+    - NADir−CAGNN +0.040
+    - NADir−Dir-Global +0.019
+    - CAGNN−Undir −0.049
+    - NADir−SAGE −0.009
+  - Deck v6: new slide 13 "RQ2 Answer: Controlled Comparisons".
+  - Guide v4.
+
+## 2026-11-28 20:40 UTC — Defence passed; S05 wrap-up
+- The final viva on 2026-11-27 was successful.
+- `defence/` housekeeping:
+  - The final deck (v6) is now `defence/Heterophily_AML_Final_Viva_UG.pptx` and the final guide (v4) is `defence/Viva_Narrative_Guide.docx`.
+  - The template is renamed `defence/UG_viva_template.pptx`.
+  - Superseded drafts (deck v1–v5, guide v1–v3) moved to `defence/archive/`, which is now in `.gitignore`. Nothing was deleted.
+- `docs/FINDINGS.md`:
+  - §2.3 gains the Elliptic controlled-contrast table (seed-level t-intervals; none excludes 0).
+  - §5 lists the two new figures and the final defence files.
+- `docs/CONTEXT.md` status updated: the defence has passed and the next phase is thesis writing.
+- `docs/papers/CATALOG.md` is committed. The PDFs stay ignored.

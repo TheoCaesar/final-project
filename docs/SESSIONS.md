@@ -17,6 +17,8 @@ Detailed, timestamped reasoning for every step lives in [`REPRO_LOG.md`](REPRO_L
 | S01 | 2026-11-25 | Pipeline, direction analysis, baselines + NADir on Elliptic | `e0542e3`, `3e37f4f` (untagged) |
 | S02 | 2026-11-25 | AMLworld account classification, GPU setup, Elliptic 5-seed replication | `38aa079` (untagged; amended from `b3843b9`) |
 | S03 | 2026-11-26 | 5-seed AMLworld, two-level bootstrap, node-gate test (negative), findings revised | `0521700` |
+| S04 | 2026-11-26 | Defence decks + Q&A, glossary, literature plan, novelty correction (NDDGNN, DHGNN) | `c81e79b` |
+| S05 | 2026-11-26 → 28 | UG-template viva deck, narrative guide, AMLworld RQ1 figure, RQ2 contrast figure, Elliptic contrasts; defence passed | *(pending)* |
 
 ---
 
@@ -138,3 +140,54 @@ Analysis scripts run in the cloud workspace (Linux, Python 3.13.18, CPU).
 **Environment:** same as S02 (Windows, T600, torch 2.15.0+cu132; analysis on the user's CPU).
 
 **Commit:** `0521700` (`[S03] 5-seed AMLworld + two-level bootstrap: …`). First tagged commit: `git log --grep "\[S03\]"` finds it.
+
+
+## S04 — 2026-11-26 — Defence preparation, glossary, literature plan, novelty correction
+
+**Done**
+- Two defence decks (pptx and a Slides export), with speaker notes (`defence/SPEAKER_NOTES.md`).
+- `docs/DEFENCE_QA.md` with likely examiner questions.
+- Abstract drafts.
+- `docs/GLOSSARY.md`; `docs/LIT_REVIEW_PLAN.md`; `docs/papers/CATALOG.md` (39 PDFs classified).
+- Found NDDGNN (IJCAI 2024) and DHGNN (2025). Both already weight in/out neighbours per node, so the novelty claim was narrowed to AML-specific evidence across the decks, the Q&A and FINDINGS.
+- Rejected a candidate GitHub dataset: not a payment network, weak labels, no licence, ethics concerns.
+
+**Commit:** `c81e79b` (`[S04] Glossary; literature plan; novelty correction …`). The catalogue was not included and is added in S05.
+
+## S05 — 2026-11-26 to 2026-11-28 — Final viva deck on the UG template; defence passed
+
+**Done**
+- Filled the department template: `defence/Heterophily_AML_Final_Viva_UG.pptx`, 15 slides plus a backup, with speaker notes. It went through six iterations:
+  - registered defence title;
+  - separate AMLworld and Elliptic baseline tables;
+  - architecture and NADir-layer slides with big-O cost;
+  - Elliptic and AMLworld RQ1 figures side by side;
+  - an RQ2 controlled-comparisons slide.
+- `defence/Viva_Narrative_Guide.docx`: what, why and how for every slide, plus transitions.
+- New figures:
+  - `src/fig_aml_direction.py` → `results_aml/fig_aml_direction.*`.
+  - `src/fig_rq2_contrasts.py` → `results_aml/fig_rq2_contrasts.*` and `results_gpu5/contrasts_elliptic.json`. These are new Elliptic seed-level contrasts; none is significant.
+- Complexity of NADir: O(n·d² + m·d) per layer, i.e. linear in graph size and the same order as GraphSAGE. Measured runtime is 315 s vs 46 s per AMLworld run.
+- Corrected a gate-weight attribution:
+  - "illicit up-weight incoming" holds for AMLworld `any` only.
+  - Under `sender`, illicit accounts up-weight outgoing.
+  - On Elliptic, illicit nodes rely on their own features.
+- **The final viva defence passed (2026-11-27).**
+
+**Files changed**
+- `src/fig_aml_direction.py`, `src/fig_rq2_contrasts.py`
+- `results_aml/fig_{aml_direction,rq2_contrasts}.*`, `results_gpu5/contrasts_elliptic.json`
+- `defence/{Heterophily_AML_Final_Viva_UG.pptx, Viva_Narrative_Guide.docx, UG_viva_template.pptx}`
+- `docs/{REPRO_LOG,FINDINGS,CONTEXT,LIT_REVIEW_PLAN,SESSIONS}.md`, `docs/papers/CATALOG.md`
+- `.gitignore`: `docs/papers/*.pdf`, `defence/archive/`
+
+**Decisions**
+- Present RQ2 through controlled contrasts, not model tables alone.
+- Keep the novelty claim at "AML evidence", not "new mechanism".
+
+**Open / next session**
+- Thesis writing, in the order of CONTEXT §6a.
+- Optional pre-registered tuning sweep.
+- Download the missing papers listed in CATALOG.md.
+
+**Commit:** *(pending)*

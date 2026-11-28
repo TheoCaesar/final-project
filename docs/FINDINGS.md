@@ -27,6 +27,46 @@ node-adaptive gating on these datasets.
 
 ---
 
+## 0b. Abstract (draft 3, 2026-11-26; ≈ 320 words; supersedes draft 2)
+
+Graph neural networks (GNNs) are increasingly used to detect money laundering in financial transaction networks. Most of
+them aggregate information over an undirected neighbourhood, implicitly assuming homophily, the tendency of linked
+entities to share a class. Laundering graphs violate this assumption, and they are directed: the accounts that fund a node
+and the accounts it pays play different roles in layering and integration. Directional and node-adaptive message passing
+have been proposed for general heterophilous graphs, but they have not been evaluated on anti-money-laundering (AML) data,
+where public networked datasets are scarce.
+
+This thesis asks whether heterophily in AML graphs depends on edge direction, and proposes NADir, a node-adaptive
+directional aggregation model that learns, for each node, how much to rely on its own features, its incoming neighbours and
+its outgoing neighbours. On the real Elliptic Bitcoin dataset and the synthetic AMLworld dataset, illicit nodes' incoming
+neighbourhoods were significantly more homophilous than their outgoing ones (Elliptic: 0.66 vs 0.52; permutation tests,
+p < 0.005).
+
+NADir was compared with six established baselines and with variants that switch directionality and node-adaptive weighting
+on and off, under temporal splits, over five training runs, with tests that account for run-to-run variation. On Elliptic no
+graph model outperformed a random forest (PR-AUC 0.764). On AMLworld, the best graph models more than tripled PR-AUC over
+feature-only models (0.19 vs 0.05). Combining its five runs, NADir achieved the highest PR-AUC (0.217) and ROC-AUC (0.936),
+and the highest recall on all eight laundering typologies (fan-out: 0.85 vs 0.65 for GraphSAGE). Its gates learned class-specific reliance on
+incoming or outgoing neighbours. However, its margins over the strongest undirected models were not statistically
+significant.
+
+Edge direction therefore shapes heterophily in AML graphs, but exploiting it gave no reliable gain on current benchmarks.
+Future work should map, using synthetic graphs, the conditions under which directional message passing helps; test
+independent rather than normalised gates; tune all models; incorporate transaction-level features; and validate on real
+bank data.
+
+*Keywords:* graph neural networks; heterophily; edge directionality; anti-money laundering; node classification;
+Elliptic; AMLworld.
+
+*Number sources:* 0.66 vs 0.52 (§2.1); Elliptic RF 0.764, AF (§2.3); AMLworld 0.19 = best graph models' per-seed means
+(Undir-Global 0.195, NADir 0.194, DirGNN 0.190) vs MLP 0.052 / RF 0.050 (Table A, rule "any"); GAT 0.139 is under ×3, hence "best".
+NADir is not the best on per-seed mean PR-AUC (Undir-Global 0.195 vs 0.194); "highest" holds for the 5-run ensemble only, hence "combining its five runs"; NADir 0.217 PR-AUC and 0.936 ROC-AUC = 5-seed ensemble, rule "any"
+(analysis.md); fan-out 0.85 vs 0.65 (Table C). Cut list for 300/250-word limits: see chat 2026-11-26 17:00.
+*Literature basis:* Dir-GNN (Rossi et al., 2023), NDDGNN (Huang et al., 2024), DHGNN (Zhang et al., 2025); SEC-GFD
+(Xu et al., 2024); SynthAML (Jensen et al.); Jensen & Iosifidis (2023).
+
+---
+
 ## 0a. Answers to the research questions (conclusions chapter material)
 
 | Research question | Answer | Evidence | Strength |
@@ -181,6 +221,21 @@ Test PR-AUC, mean over seeds (reference run / 5-seed replication):
 *Why (supported by §2.1):* sparse labelled neighbourhoods, illicit homophily drifting downward in the test period,
 and strong node features (Elliptic's AF already contains one-hop aggregates).
 
+**Controlled contrasts on Elliptic (LF, 5 seeds; added S05).** Only per-seed scores were saved for Elliptic, so the
+interval is a paired t-interval over seeds (df = 4), not the two-level bootstrap used for AMLworld; it captures
+training variance only. Source: `results_gpu5/contrasts_elliptic.json` (`src/fig_rq2_contrasts.py`).
+
+| Contrast | Isolates | Δ test PR-AUC [95% CI], seeds > 0 |
+|---|---|---|
+| SAGE − MLP | graph vs no graph | −0.001 [−0.032, +0.030], 2/5 |
+| Dir-Global − Undir-Global | direction, global gate | −0.028 [−0.097, +0.041], 1/5 |
+| NADir − CAGNN-style | direction, node gate | +0.040 [−0.168, +0.247], 3/5 |
+| NADir − Dir-Global | node gate, directed | +0.019 [−0.105, +0.143], 3/5 |
+| CAGNN-style − Undir-Global | node gate, undirected | −0.049 [−0.220, +0.121], 4/5 |
+| NADir − SAGE | proposed vs strong baseline | −0.009 [−0.062, +0.043], 3/5 |
+
+No contrast excludes 0. The wide node-gate intervals come from one unstable CAGNN-style seed (sd 0.145).
+
 ### 2.4 RQ2/RQ3 on AMLworld: graph helps robustly; direction and node gate within noise
 
 [`results_aml/summary.md`, `results_aml/analysis.md`, Figures `results_aml/fig_aml_prauc`, `fig_aml_patterns`; 5 seeds]
@@ -331,6 +386,9 @@ Under `sender`, no model leads on every pattern (`analysis.md`).
 | Full metric tables | `results/summary.md`, `results_gpu5/summary.md`, `results_aml/summary.md` | Appendix |
 | Bootstrap contrasts | `results_aml/analysis.md` | Results, AMLworld (Table B) |
 | Homophily tables | `results/homophily.md`, `results_aml/homophily.md` | Results, RQ1 / Appendix |
+| Illicit h_in vs h_out, AMLworld (non-laundering edges, 2 rules × 3 windows) | `results_aml/fig_aml_direction.{png,pdf}` (`src/fig_aml_direction.py`) | Results, RQ1 |
+| RQ2 forest plot: six 2×2 contrasts, AMLworld (two-level) + Elliptic (seed-level) | `results_aml/fig_rq2_contrasts.{png,pdf}` (`src/fig_rq2_contrasts.py`) | Results, RQ2 (key figure) |
+| Viva deck (final, 15 + backup slides) and narrative guide | `defence/Heterophily_AML_Final_Viva_UG.pptx`, `defence/Viva_Narrative_Guide.docx` | Source for chapter framing |
 
 ## 6. Key references used in the experiments
 

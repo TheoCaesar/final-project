@@ -1,7 +1,7 @@
 # Project context — read this first
 
 Start-of-session briefing for anyone (human or AI assistant) resuming work on this repo.
-Keep it current: update **Status** and **Open questions** at the end of every session. Last updated: 2026-11-26 (S03).
+Keep it current: update **Status** and **Open questions** at the end of every session. Last updated: 2026-11-28 (S05).
 
 ## 1. What this project is
 
@@ -9,6 +9,7 @@ MSc thesis, Department of Computer Science, University of Ghana (Data Intelligen
 Supervisor: Prof. Justice Kwame Appati.
 Title: **Heterophily-Aware GNNs for Money Laundering Detection**: node-adaptive directional aggregation on AML
 transaction graphs.
+Defence title (registered for the viva, 2026-11-27): **Direction-Dependent Heterophily in AML Graphs**. Use this on all defence material.
 
 **Research question:** Does heterophily in AML transaction graphs depend on edge direction, i.e. do illicit nodes'
 incoming and outgoing neighbourhoods differ? If so, does letting each node weight its own features, its in-neighbours
@@ -18,7 +19,9 @@ directional GNNs?
 **Guiding principle (from the research brief):** optimise for a rigorously explained finding, not for a novel model.
 Do not overclaim. If evidence contradicts the hypothesis, report it and pivot.
 
-## 2. Status (end of S03, 2026-11-26)
+## 2. Status (end of S05, 2026-11-28)
+
+**Final viva defence passed on 2026-11-27** (deck: `defence/Heterophily_AML_Final_Viva_UG.pptx`). Next phase: thesis writing (§6a).
 
 | Stage | State | Key result |
 |---|---|---|
