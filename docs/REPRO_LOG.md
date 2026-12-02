@@ -618,3 +618,66 @@ Command (user, Windows): `python src/aml_analysis.py --res results_aml` (two-lev
   - §5 lists the two new figures and the final defence files.
 - `docs/CONTEXT.md` status updated: the defence has passed and the next phase is thesis writing.
 - `docs/papers/CATALOG.md` is committed. The PDFs stay ignored.
+
+## 2026-11-28 23:30 UTC — S06: Thesis first draft on the UG template
+- Input: the department template `Thesis_or_Project_template_v2.docx`, uploaded by the user. Deadline: 16 h after upload.
+- Output: `thesis/Thesis_Caesar_DirectionDependentHeterophily.docx`.
+  - About 16,500 words; 70 pages as rendered by LibreOffice.
+  - Abstract (context / aim / method / result / conclusion), chapters 1–5, abbreviations, 55 APA references.
+  - TOC, list of figures and list of tables are pre-filled; Word refreshes them on open.
+- The three viva examiner questions are addressed:
+  1. **What a transaction graph looks like:** §3.1.3 and Fig 3.1 (`thesis/fig_transaction_graph.png`, made by `thesis/fig_tg.py`). It is a real AMLworld account (bank 0048309, account 811C599A0, 1–6 Sep) and its counterparties, taken from `HI-Small_Trans.csv` with grep.
+  2. **Bidirectional modelling:** §3.5.3 covers symmetrised vs separate channels vs typed reverse edges; discussion in §4.8.2.
+  3. **Cost vs baselines:** §3.5.7 and Table 3.5 (complexity + parameter counts); §4.7 and Table 4.10 (measured runtimes).
+- Parameter counts are computed analytically from `src/models.py` and the PyG layer definitions, not by running torch. With f = 31 and d = 64: MLP/GCN 10,754; GAT 11,010; SAGE 18,946; DirGNN 27,394; Undir-Global 19,078; CAGNN-style 36,102; Dir-Global 27,400; NADir 52,744.
+- Runtimes come from the `secs`/`epochs` columns of `results_aml/runs.csv` (rule `any`) and `results_gpu5/runs.csv` (LF). One NADir `sender` run (seed 3) took 4,643 s, an outlier, and is noted as such.
+- Formatting: body text double-spaced, Times New Roman 12; the body section is set to A4 (the template's last section was Letter).
+- Placeholders for the author: dedication, personal acknowledgements, signatures.
+
+## 2026-11-29 08:30 UTC — S06: Chapter 2 v2 (academic register) and dataset figures
+- Output: `thesis/Chapter2_LiteratureReview_v2.docx`, about 5,600 words. It contains:
+  - Chapter 2, rewritten.
+  - Revised §3.1–3.1.2, which point back to §2.3 instead of repeating it.
+  - Three reference entries to add or update.
+- Chapter 2 structure:
+  - 2.2 money laundering as a networked phenomenon
+  - 2.3 benchmark datasets: Elliptic family, AMLworld, other synthetic data, and a comparison table (Table 2.1)
+  - 2.4 message passing, with equations
+  - 2.5 homophily metrics
+  - 2.6 heterophilous GNNs
+  - 2.7 fraud-graph heterophily
+  - 2.8 directed GNNs
+  - 2.9 evaluation practice
+  - 2.10 synthesis (Table 2.2)
+- Dataset facts were checked against the sources on 2026-11-29:
+  - Weber et al. (2019): 49 steps ~2 weeks apart, 94 local + 72 aggregated features, labelling by initiating entity, 34/15 split, RF AF 0.788 / AF+NE 0.796, step-43 shutdown.
+  - Altman et al. (2023): generator design, calibration, transitive labels, eight typologies (patterns ≈19% of laundering in LI-Large), HI-Small 515K accounts / 5M transactions / 1 in 981, baseline F1.
+  - Elliptic++ and Elliptic2 (Bellei et al., 2024).
+  - SynthAML: 20,000 alerts, >16M transactions, Spar Nord.
+- New figures are our own plots of the dataset files, not copies of figures from the papers. Script: `thesis/fig_data.py`.
+  - Fig 2.1 `fig_elliptic_steps.png`: classes per time step. Data: `results/elliptic_class_by_step.csv`.
+  - Fig 2.2 `fig_aml_typologies.png`: one real attempt per typology, closest to a target size. Data: `data/processed/patterns_parsed.csv`, parsed from `HI-Small_Patterns.txt`; not in git.
+  - Fig 2.3 `fig_aml_days.png`: payments and laundering share per day. Data: `results_aml/transactions_by_day.csv`.
+- New facts computed from HI-Small:
+  - 5,177 of 5,078,345 transactions are laundering.
+  - The patterns file has 370 attempts and 3,578 transactions.
+  - ACH carries 4,483 laundering transactions (86.6%); Reinvestment and Wire carry 0.
+  - 11–18 Sep: 57–73% laundering per day.
+- `results_aml/pattern_examples.csv` is a stray intermediate file. It could not be deleted (no delete permission) and can be removed by hand.
+- 2026-11-29 09:30 UTC — Chapters 3–5 v2 (academic register): `thesis/Chapter3_Methodology_v2.docx`, `Chapter4_Results_v2.docx`, `Chapter5_Conclusion_v2.docx`.
+  - Ch3:
+    - Starts with the research design and Table 3.1 (RQ → method → evidence).
+    - Includes the revised §3.1 and a formal problem definition (§3.5.2).
+    - Equations 3.1–3.11: permutation p, class-level homophily, loss, AP, bootstrap statistic.
+    - Algorithm 3.1: NADir forward pass, checked against `src/models.py`.
+    - Tables renumbered 3.1–3.6.
+  - Ch4: same results and tables; prose rewritten; cross-references updated to Table 3.5/3.6, §3.5.7/3.5.8 and Figs 2.1–2.3; threats to validity grouped by validity type.
+  - Ch5: viva questions answered in §5.2; Ghana reference generalised.
+  - No numbers changed.
+- 2026-11-29 10:00 UTC — Chapters 3–5 v3.
+  - Ch3:
+    - Fig 3.1 is now stacked vertically (`thesis/fig_transaction_graph_stacked.png`, made by `fig_tg_stacked.py`).
+    - New Fig 3.4: syntax-highlighted listing of `src/models.py` lines 17–51 (`mean_agg` + `NAMix`), rendered with pygments (`thesis/listing_namix.png`). A paragraph maps its lines to Eq 3.5–3.7.
+  - Ch4: the four RQ2 findings (§4.5) and threats to validity (§4.9) rewritten as paragraphs.
+  - Ch5: contributions (§5.3) and recommendations (§5.5) rewritten as paragraphs.
+  - No numbers changed.

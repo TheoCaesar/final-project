@@ -18,7 +18,7 @@ Detailed, timestamped reasoning for every step lives in [`REPRO_LOG.md`](REPRO_L
 | S02 | 2026-11-25 | AMLworld account classification, GPU setup, Elliptic 5-seed replication | `38aa079` (untagged; amended from `b3843b9`) |
 | S03 | 2026-11-26 | 5-seed AMLworld, two-level bootstrap, node-gate test (negative), findings revised | `0521700` |
 | S04 | 2026-11-26 | Defence decks + Q&A, glossary, literature plan, novelty correction (NDDGNN, DHGNN) | `c81e79b` |
-| S05 | 2026-11-26 → 28 | UG-template viva deck, narrative guide, AMLworld RQ1 figure, RQ2 contrast figure, Elliptic contrasts; defence passed | *(pending)* |
+| S05 | 2026-11-26 → 28 | UG-template viva deck, narrative guide, AMLworld RQ1 figure, RQ2 contrast figure, Elliptic contrasts; defence passed | `0d23a54` |
 
 ---
 
@@ -190,4 +190,4 @@ Analysis scripts run in the cloud workspace (Linux, Python 3.13.18, CPU).
 - Optional pre-registered tuning sweep.
 - Download the missing papers listed in CATALOG.md.
 
-**Commit:** *(pending)*
+**Commit:** `0d23a54` (`[S05] UG viva deck and narrative guide; …`).
